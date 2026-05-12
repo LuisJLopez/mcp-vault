@@ -22,9 +22,7 @@ class TestCreateNote:
     @pytest.mark.asyncio
     async def test_create_note_success(self, backend: InMemoryBackend) -> None:
         """Test successful note creation."""
-        request = NoteCreateRequest(
-            title="Test Note", content="Test content", tags=["test", "example"]
-        )
+        request = NoteCreateRequest(title="Test Note", content="Test content", tags=["test", "example"])
         note = await backend.create_note(request)
 
         assert note.title == "Test Note"
@@ -51,9 +49,7 @@ class TestCreateNote:
     @pytest.mark.asyncio
     async def test_create_note_whitespace_normalization(self, backend: InMemoryBackend) -> None:
         """Test that whitespace is normalized."""
-        request = NoteCreateRequest(
-            title="  Title  ", content="  Content  ", tags=["  TAG  ", "Another"]
-        )
+        request = NoteCreateRequest(title="  Title  ", content="  Content  ", tags=["  TAG  ", "Another"])
         note = await backend.create_note(request)
 
         assert note.title == "Title"
@@ -64,9 +60,7 @@ class TestCreateNote:
     @pytest.mark.asyncio
     async def test_create_note_duplicate_tags(self, backend: InMemoryBackend) -> None:
         """Test that duplicate tags are deduplicated."""
-        request = NoteCreateRequest(
-            title="Title", content="Content", tags=["tag", "TAG", "tag"]
-        )
+        request = NoteCreateRequest(title="Title", content="Content", tags=["tag", "TAG", "tag"])
         note = await backend.create_note(request)
 
         assert note.tags.count("tag") == 1
@@ -78,9 +72,7 @@ class TestReadNote:
     @pytest.mark.asyncio
     async def test_read_note_success(self, backend: InMemoryBackend) -> None:
         """Test successful note reading."""
-        created = await backend.create_note(
-            NoteCreateRequest(title="Test", content="Content")
-        )
+        created = await backend.create_note(NoteCreateRequest(title="Test", content="Content"))
         read = await backend.read_note(created.note_id)
 
         assert read.note_id == created.note_id
@@ -100,9 +92,7 @@ class TestUpdateNote:
     @pytest.mark.asyncio
     async def test_update_note_content(self, backend: InMemoryBackend) -> None:
         """Test updating note content."""
-        created = await backend.create_note(
-            NoteCreateRequest(title="Test", content="Original")
-        )
+        created = await backend.create_note(NoteCreateRequest(title="Test", content="Original"))
         updated = await backend.update_note(created.note_id, content="Updated")
 
         assert updated.content == "Updated"
@@ -111,9 +101,7 @@ class TestUpdateNote:
     @pytest.mark.asyncio
     async def test_update_note_tags(self, backend: InMemoryBackend) -> None:
         """Test updating note tags."""
-        created = await backend.create_note(
-            NoteCreateRequest(title="Test", content="Content", tags=["old"])
-        )
+        created = await backend.create_note(NoteCreateRequest(title="Test", content="Content", tags=["old"]))
         updated = await backend.update_note(created.note_id, tags=["new", "tags"])
 
         assert "new" in updated.tags
@@ -123,9 +111,7 @@ class TestUpdateNote:
     @pytest.mark.asyncio
     async def test_update_note_empty_content_fails(self, backend: InMemoryBackend) -> None:
         """Test that updating to empty content fails."""
-        created = await backend.create_note(
-            NoteCreateRequest(title="Test", content="Content")
-        )
+        created = await backend.create_note(NoteCreateRequest(title="Test", content="Content"))
         with pytest.raises(InvalidNoteDataError):
             await backend.update_note(created.note_id, content="")
 
@@ -142,9 +128,7 @@ class TestDeleteNote:
     @pytest.mark.asyncio
     async def test_delete_note_success(self, backend: InMemoryBackend) -> None:
         """Test successful note deletion."""
-        created = await backend.create_note(
-            NoteCreateRequest(title="Test", content="Content")
-        )
+        created = await backend.create_note(NoteCreateRequest(title="Test", content="Content"))
         result = await backend.delete_note(created.note_id)
 
         assert result is True
@@ -215,6 +199,15 @@ class TestSearchNotes:
         assert all("work" in r.tags for r in results)
 
     @pytest.mark.asyncio
+    async def test_search_tag_filter_requires_all_tags(self, backend: InMemoryBackend) -> None:
+        """Notes must match every filter tag (AND semantics)."""
+        await backend.create_note(NoteCreateRequest(title="Both", content="alpha", tags=["work", "urgent"]))
+        await backend.create_note(NoteCreateRequest(title="WorkOnly", content="alpha", tags=["work"]))
+        results, total = await backend.search_notes("alpha", tags=["work", "urgent"])
+        assert total == 1
+        assert results[0].title == "Both"
+
+    @pytest.mark.asyncio
     async def test_search_no_results(self, populated_backend: InMemoryBackend) -> None:
         """Test search with no matching results."""
         results, total = await populated_backend.search_notes("nonexistent-query")
@@ -260,9 +253,7 @@ class TestListNotes:
     async def test_list_notes(self, backend: InMemoryBackend) -> None:
         """Test listing notes."""
         for i in range(5):
-            await backend.create_note(
-                NoteCreateRequest(title=f"Note {i}", content=f"Content {i}")
-            )
+            await backend.create_note(NoteCreateRequest(title=f"Note {i}", content=f"Content {i}"))
 
         notes, total = await backend.list_notes()
 
@@ -273,9 +264,7 @@ class TestListNotes:
     async def test_list_respects_limit(self, backend: InMemoryBackend) -> None:
         """Test that list respects limit."""
         for i in range(10):
-            await backend.create_note(
-                NoteCreateRequest(title=f"Note {i}", content=f"Content {i}")
-            )
+            await backend.create_note(NoteCreateRequest(title=f"Note {i}", content=f"Content {i}"))
 
         notes, total = await backend.list_notes(limit=5)
 
@@ -289,9 +278,7 @@ class TestTagManagement:
     @pytest.mark.asyncio
     async def test_add_tags_to_note(self, backend: InMemoryBackend) -> None:
         """Test adding tags to a note."""
-        created = await backend.create_note(
-            NoteCreateRequest(title="Test", content="Content", tags=["existing"])
-        )
+        created = await backend.create_note(NoteCreateRequest(title="Test", content="Content", tags=["existing"]))
         updated = await backend.add_tags(created.note_id, ["new", "tags"])
 
         assert "existing" in updated.tags
@@ -307,16 +294,8 @@ class TestTagManagement:
     @pytest.mark.asyncio
     async def test_get_all_tags(self, backend: InMemoryBackend) -> None:
         """Test getting all unique tags."""
-        await backend.create_note(
-            NoteCreateRequest(
-                title="Note 1", content="Content", tags=["work", "urgent"]
-            )
-        )
-        await backend.create_note(
-            NoteCreateRequest(
-                title="Note 2", content="Content", tags=["personal", "work"]
-            )
-        )
+        await backend.create_note(NoteCreateRequest(title="Note 1", content="Content", tags=["work", "urgent"]))
+        await backend.create_note(NoteCreateRequest(title="Note 2", content="Content", tags=["personal", "work"]))
 
         tags = await backend.get_tags()
 

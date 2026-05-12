@@ -11,6 +11,27 @@ from .errors import (
 from .models import Note, NoteCreateRequest, NoteMetadata, SearchResult
 
 
+def calculate_relevance(query: str, note: Note) -> float:
+    """Score how well ``note`` matches ``query`` (lowercase, stripped)."""
+    score = 0.0
+
+    if query in note.title.lower():
+        score += 0.5
+        if note.title.lower().startswith(query):
+            score += 0.3
+
+    if query in note.content.lower():
+        score += 0.2
+        count = note.content.lower().count(query)
+        score += min(0.1 * count, 0.1)
+
+    query_tag = query.replace(" ", "-").lower()
+    if query_tag in note.tags:
+        score += 0.2
+
+    return min(score, 1.0)
+
+
 class BaseNoteBackend(ABC):
     """Abstract base class for note storage backends."""
 
@@ -45,9 +66,7 @@ class BaseNoteBackend(ABC):
         pass
 
     @abstractmethod
-    async def update_note(
-        self, note_id: str, content: str | None = None, tags: list[str] | None = None
-    ) -> Note:
+    async def update_note(self, note_id: str, content: str | None = None, tags: list[str] | None = None) -> Note:
         """Update a note's content and/or tags.
 
         Args:
@@ -206,9 +225,7 @@ class InMemoryBackend(BaseNoteBackend):
             raise NoteNotFoundError(note_id)
         return self._notes[note_id]
 
-    async def update_note(
-        self, note_id: str, content: str | None = None, tags: list[str] | None = None
-    ) -> Note:
+    async def update_note(self, note_id: str, content: str | None = None, tags: list[str] | None = None) -> Note:
         """Update a note in memory.
 
         Args:
@@ -284,17 +301,15 @@ class InMemoryBackend(BaseNoteBackend):
         results: list[SearchResult] = []
 
         for note in self._notes.values():
-            # Apply tag filter
-            if tag_filter and not tag_filter.intersection(note.tags):
+            # Apply tag filter: note must include every requested tag
+            if tag_filter and not tag_filter.issubset(note.tags):
                 continue
 
             # Calculate relevance score
-            relevance = self._calculate_relevance(query_lower, note)
+            relevance = calculate_relevance(query_lower, note)
             if relevance > 0:
                 # Truncate content for display
-                truncated_content = (
-                    note.content[: 200] + "..." if len(note.content) > 200 else note.content
-                )
+                truncated_content = note.content[:200] + "..." if len(note.content) > 200 else note.content
                 results.append(
                     SearchResult(
                         note_id=note.note_id,
@@ -359,37 +374,3 @@ class InMemoryBackend(BaseNoteBackend):
         for note in self._notes.values():
             all_tags.update(note.tags)
         return sorted(all_tags)
-
-    @staticmethod
-    def _calculate_relevance(query: str, note: Note) -> float:
-        """Calculate relevance score for a note against a query.
-
-        Args:
-            query: The search query (lowercase).
-            note: The note to score.
-
-        Returns:
-            Relevance score between 0 and 1.
-        """
-        score = 0.0
-
-        # Title match (highest priority)
-        if query in note.title.lower():
-            score += 0.5
-            if note.title.lower().startswith(query):
-                score += 0.3
-
-        # Content match
-        if query in note.content.lower():
-            score += 0.2
-            # Count occurrences
-            count = note.content.lower().count(query)
-            score += min(0.1 * count, 0.1)
-
-        # Tag match
-        query_tag = query.replace(" ", "-").lower()
-        if query_tag in note.tags:
-            score += 0.2
-
-        # Clamp to [0, 1]
-        return min(score, 1.0)
