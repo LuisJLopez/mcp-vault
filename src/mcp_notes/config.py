@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -35,6 +36,7 @@ def _parse_log_level(raw: str | None) -> str:
 
 
 def _parse_backend_kind(raw: str | None) -> BackendKind:
+    """Parse an explicit ``NOTES_BACKEND`` value (non-empty string)."""
     if raw is None or not str(raw).strip():
         return "in_memory"
     r = str(raw).strip().lower()
@@ -44,6 +46,21 @@ def _parse_backend_kind(raw: str | None) -> BackendKind:
         return "obsidian"
     msg = f"Unsupported NOTES_BACKEND: {raw!r}. Use 'in_memory' or 'obsidian'."
     raise ValueError(msg)
+
+
+def _effective_backend_kind(env: Mapping[str, str], vault: Path | None) -> BackendKind:
+    """Resolve backend: explicit ``NOTES_BACKEND`` wins; else Obsidian if vault path is a directory."""
+    raw = env.get("NOTES_BACKEND")
+    if raw is not None and str(raw).strip():
+        return _parse_backend_kind(raw)
+    if vault is not None:
+        try:
+            root = vault.expanduser().resolve()
+        except OSError:
+            return "in_memory"
+        if root.is_dir():
+            return "obsidian"
+    return "in_memory"
 
 
 def _parse_transport(raw: str | None) -> Transport:
@@ -60,14 +77,14 @@ def _parse_transport(raw: str | None) -> Transport:
     return aliases.get(r, "stdio")
 
 
-def load_runtime_settings(environ: dict[str, str] | None = None) -> RuntimeSettings:
+def load_runtime_settings(environ: Mapping[str, str] | None = None) -> RuntimeSettings:
     """Build settings from ``environ`` (defaults to ``os.environ``)."""
-    env = environ if environ is not None else os.environ
+    env: Mapping[str, str] = environ if environ is not None else os.environ
     vault_raw = env.get("OBSIDIAN_VAULT_PATH") or env.get("OBSIDIAN_VAULT")
     vault = Path(vault_raw).expanduser() if vault_raw else None
     return RuntimeSettings(
         log_level=_parse_log_level(env.get("LOG_LEVEL")),
-        backend_kind=_parse_backend_kind(env.get("NOTES_BACKEND")),
+        backend_kind=_effective_backend_kind(env, vault),
         transport=_parse_transport(env.get("MCP_TRANSPORT")),
         obsidian_vault_path=vault,
     )

@@ -59,8 +59,9 @@ Each tool validates inputs (via Pydantic where applicable), delegates to the bac
 #### **2. Configuration** (`src/mcp_notes/config.py`)
 
 - Loads optional `.env` via `python-dotenv` (`apply_dotenv`)
-- Parses `LOG_LEVEL`, `NOTES_BACKEND`, `MCP_TRANSPORT`, and `OBSIDIAN_VAULT_PATH`
-- `create_backend()` returns `InMemoryBackend` or `ObsidianBackend` according to settings
+- Parses `LOG_LEVEL`, optional explicit `NOTES_BACKEND`, `MCP_TRANSPORT`, and `OBSIDIAN_VAULT_PATH`
+- When `NOTES_BACKEND` is **unset** and `OBSIDIAN_VAULT_PATH` resolves to an **existing directory**, the effective backend is **Obsidian**; otherwise **in-memory**. Explicit `NOTES_BACKEND=in_memory` or `obsidian` always wins.
+- `create_backend()` returns `InMemoryBackend` or `ObsidianBackend` accordingly
 
 #### **3. Backend Interface** (`src/mcp_notes/backend.py`)
 
@@ -158,7 +159,7 @@ Tools catch `MCP_NotesError` and return `{ "success": false, "error": "..." }` t
 
 The abstract backend interface enables:
 
-1. **Backend swapping** via `NOTES_BACKEND` / `OBSIDIAN_VAULT_PATH` without changing MCP tool signatures.
+1. **Backend selection** via `OBSIDIAN_VAULT_PATH` (defaults to Obsidian when unset and the path is a directory) or an explicit `NOTES_BACKEND`, without changing MCP tool signatures.
 
 2. **Custom backends**: implement `BaseNoteBackend` for databases, object storage, or hosted APIs.
 

@@ -9,7 +9,7 @@ A production-ready Model Context Protocol (MCP) server for intelligent note-taki
 
 ## Overview
 
-MCP Notes enables Claude and other AI clients to create, read, update, search, and manage notes through a standardized MCP interface. The modular architecture allows you to start with in-memory storage today and switch to Obsidian vault integration tomorrow—without changing a single line of client code.
+MCP Notes enables Claude and other AI clients to create, read, update, search, and manage notes through a standardized MCP interface. Point **`OBSIDIAN_VAULT_PATH`** at your vault (via **`.env`**) to persist notes under **`.mcp-notes/`** as Markdown; use **`NOTES_BACKEND=in_memory`** only when you want ephemeral storage.
 
 ### Key Features
 
@@ -20,7 +20,7 @@ MCP Notes enables Claude and other AI clients to create, read, update, search, a
 🔍 **Powerful Search**
 - Full-text search across note content, titles, and tags
 - Optional tag filter: notes must match **every** listed tag (AND semantics)
-- Custom metadata on notes (in-memory); Obsidian notes use YAML frontmatter (see below)
+- Custom metadata in RAM; vault notes use YAML frontmatter under ``.mcp-notes/``
 - Date-range and regex search are not implemented yet; see [Future work](#future-work).
 
 🏷️ **Tag Management**
@@ -35,8 +35,8 @@ MCP Notes enables Claude and other AI clients to create, read, update, search, a
 
 🔌 **Modular Architecture**
 - Abstract backend interface
-- In-memory implementation (default)
-- Obsidian vault adapter: notes as Markdown under ``<vault>/.mcp-notes/`` with YAML frontmatter
+- In-memory implementation (optional; set ``NOTES_BACKEND=in_memory``)
+- Obsidian vault storage: Markdown + YAML under ``<vault>/.mcp-notes/`` when ``OBSIDIAN_VAULT_PATH`` is set (see [Environment Variables](#environment-variables))
 - Easy to extend with custom backends
 
 ## Quick Start
@@ -110,7 +110,7 @@ These steps are for the **Claude desktop application** (Anthropic’s macOS/Wind
 
 6. **Start a new chat** and confirm MCP tools appear (e.g. hammer / tools menu). Ask something like: *“Using mcp-notes, create a note titled …”*.
 
-7. **Optional — Obsidian vault on disk:** in `MCP1`, copy `.env.example` to `.env`, set `NOTES_BACKEND=obsidian` and `OBSIDIAN_VAULT_PATH` to your vault folder, then **quit and reopen Claude** so the server reloads env.
+7. **Store notes in your Obsidian vault (recommended):** in `MCP1`, copy `.env.example` to **`.env`** (gitignored) and set **`OBSIDIAN_VAULT_PATH`** to the **absolute path** of your vault root (the folder that contains `.obsidian`). You can **omit** `NOTES_BACKEND`: if the path exists and is a directory, the server uses the **Obsidian** backend and writes Markdown under **`<vault>/.mcp-notes/`**. Set **`NOTES_BACKEND=in_memory`** only if you want RAM-only notes for testing.
 
 ### Using with Claude Code (CLI / project MCP)
 
@@ -348,22 +348,32 @@ make test
 
 ### Environment Variables
 
-Create a `.env` file to customize behavior:
+Create a **`.env`** file in the project root (see [`.env.example`](.env.example); `.env` is gitignored).
+
+**Storage (Obsidian vs RAM)**
+
+- If **`OBSIDIAN_VAULT_PATH`** is set to an **existing directory** (your vault root) and you **do not** set `NOTES_BACKEND`, the server uses the **Obsidian** backend and persists notes under **`<vault>/.mcp-notes/`** as Markdown with YAML frontmatter. Open the same vault in Obsidian to see them.
+- Set **`NOTES_BACKEND=in_memory`** to force the ephemeral dict backend (e.g. quick tests) even when a vault path is present.
+- Set **`NOTES_BACKEND=obsidian`** explicitly if you want to be explicit; behavior matches auto-selection when the vault path is valid.
 
 ```env
-# Logging level (DEBUG, INFO, WARNING, ERROR)
+# Logging level (DEBUG, INFO, WARNING, ERROR, CRITICAL)
 LOG_LEVEL=INFO
 
-# Backend type: in_memory | obsidian
-NOTES_BACKEND=in_memory
-
-# Required when NOTES_BACKEND=obsidian (must be an existing directory)
+# Your Obsidian vault root (folder that contains .obsidian). When set to a real
+# directory and NOTES_BACKEND is omitted, notes are written to <vault>/.mcp-notes/
 OBSIDIAN_VAULT_PATH=/Users/you/Obsidian/MyVault
+
+# Optional: force RAM-only backend
+# NOTES_BACKEND=in_memory
+
+# Optional: explicit vault mode (usually unnecessary if OBSIDIAN_VAULT_PATH is set)
+# NOTES_BACKEND=obsidian
 
 # MCP transport: stdio | sse | streamable-http
 MCP_TRANSPORT=stdio
 
-# Reserved for future HTTP hosting (not used yet)
+# Reserved for future HTTP hosting (not wired yet)
 # MCP_PORT=8000
 ```
 

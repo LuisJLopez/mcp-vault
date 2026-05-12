@@ -53,6 +53,24 @@ def test_load_runtime_settings_vault(tmp_path) -> None:
     assert s.obsidian_vault_path.resolve() == tmp_path.resolve()
 
 
+def test_auto_obsidian_when_backend_unset_and_vault_is_dir(tmp_path) -> None:
+    s = load_runtime_settings({"OBSIDIAN_VAULT_PATH": str(tmp_path)})
+    assert s.backend_kind == "obsidian"
+    assert isinstance(create_backend(s), ObsidianBackend)
+
+
+def test_auto_in_memory_when_backend_unset_and_no_vault() -> None:
+    s = load_runtime_settings({})
+    assert s.backend_kind == "in_memory"
+
+
+def test_auto_in_memory_when_backend_unset_vault_not_dir(tmp_path) -> None:
+    f = tmp_path / "x.txt"
+    f.write_text("a", encoding="utf-8")
+    s = load_runtime_settings({"OBSIDIAN_VAULT_PATH": str(f)})
+    assert s.backend_kind == "in_memory"
+
+
 def test_create_backend_in_memory() -> None:
     s = load_runtime_settings({"NOTES_BACKEND": "in_memory"})
     b = create_backend(s)
