@@ -1,0 +1,94 @@
+"""Runtime configuration from environment variables (and optional ``.env``)."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Literal
+
+from dotenv import load_dotenv
+
+from .backend import BaseNoteBackend, InMemoryBackend
+from .obsidian_backend import ObsidianBackend
+
+BackendKind = Literal["in_memory", "obsidian"]
+Transport = Literal["stdio", "sse", "streamable-http"]
+
+
+@dataclass(frozen=True)
+class RuntimeSettings:
+    """Resolved server settings."""
+
+    log_level: str
+    backend_kind: BackendKind
+    transport: Transport
+    obsidian_vault_path: Path | None
+
+
+def _parse_log_level(raw: str | None) -> str:
+    if not raw:
+        return "INFO"
+    upper = raw.strip().upper()
+    allowed = {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}
+    return upper if upper in allowed else "INFO"
+
+
+def _parse_backend_kind(raw: str | None) -> BackendKind:
+    if raw is None or not str(raw).strip():
+        return "in_memory"
+    r = str(raw).strip().lower()
+    if r in ("in_memory", "mem", "memory"):
+        return "in_memory"
+    if r == "obsidian":
+        return "obsidian"
+    msg = f"Unsupported NOTES_BACKEND: {raw!r}. Use 'in_memory' or 'obsidian'."
+    raise ValueError(msg)
+
+
+def _parse_transport(raw: str | None) -> Transport:
+    if not raw or not str(raw).strip():
+        return "stdio"
+    r = str(raw).strip().lower()
+    aliases: dict[str, Transport] = {
+        "stdio": "stdio",
+        "sse": "sse",
+        "streamable-http": "streamable-http",
+        "streamable_http": "streamable-http",
+        "http": "streamable-http",
+    }
+    return aliases.get(r, "stdio")
+
+
+def load_runtime_settings(environ: dict[str, str] | None = None) -> RuntimeSettings:
+    """Build settings from ``environ`` (defaults to ``os.environ``)."""
+    env = environ if environ is not None else os.environ
+    vault_raw = env.get("OBSIDIAN_VAULT_PATH") or env.get("OBSIDIAN_VAULT")
+    vault = Path(vault_raw).expanduser() if vault_raw else None
+    return RuntimeSettings(
+        log_level=_parse_log_level(env.get("LOG_LEVEL")),
+        backend_kind=_parse_backend_kind(env.get("NOTES_BACKEND")),
+        transport=_parse_transport(env.get("MCP_TRANSPORT")),
+        obsidian_vault_path=vault,
+    )
+
+
+def apply_dotenv() -> None:
+    """Load variables from a local ``.env`` file into the process environment."""
+    load_dotenv()
+
+
+def create_backend(settings: RuntimeSettings) -> BaseNoteBackend:
+    """Instantiate the configured storage backend."""
+    if settings.backend_kind == "in_memory":
+        return InMemoryBackend()
+    if settings.backend_kind == "obsidian":
+        if settings.obsidian_vault_path is None:
+            raise ValueError(
+                "NOTES_BACKEND=obsidian requires OBSIDIAN_VAULT_PATH to be set to an existing vault directory."
+            )
+        root = settings.obsidian_vault_path.expanduser().resolve()
+        if not root.is_dir():
+            raise ValueError(f"Obsidian vault path is not a directory: {root}")
+        return ObsidianBackend(root)
+    raise RuntimeError(f"Unsupported backend: {settings.backend_kind!r}")  # pragma: no cover

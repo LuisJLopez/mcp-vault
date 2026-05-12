@@ -1,0 +1,81 @@
+"""Tests for runtime configuration helpers."""
+
+import pytest
+
+from mcp_notes.config import (
+    RuntimeSettings,
+    _parse_backend_kind,
+    _parse_log_level,
+    _parse_transport,
+    create_backend,
+    load_runtime_settings,
+)
+from mcp_notes.obsidian_backend import ObsidianBackend
+
+
+def test_parse_log_level_defaults() -> None:
+    assert _parse_log_level(None) == "INFO"
+    assert _parse_log_level("debug") == "DEBUG"
+    assert _parse_log_level("bogus") == "INFO"
+
+
+def test_parse_transport_defaults() -> None:
+    assert _parse_transport(None) == "stdio"
+    assert _parse_transport("sse") == "sse"
+    assert _parse_transport("streamable-http") == "streamable-http"
+    assert _parse_transport("streamable_http") == "streamable-http"
+    assert _parse_transport("http") == "streamable-http"
+    assert _parse_transport("unknown") == "stdio"
+
+
+def test_parse_backend_kind() -> None:
+    assert _parse_backend_kind(None) == "in_memory"
+    assert _parse_backend_kind("  ") == "in_memory"
+    assert _parse_backend_kind("obsidian") == "obsidian"
+    assert _parse_backend_kind("memory") == "in_memory"
+    with pytest.raises(ValueError):
+        _parse_backend_kind("sqlite")
+
+
+def test_load_runtime_settings_vault(tmp_path) -> None:
+    env = {
+        "LOG_LEVEL": "WARNING",
+        "NOTES_BACKEND": "in_memory",
+        "MCP_TRANSPORT": "sse",
+        "OBSIDIAN_VAULT_PATH": str(tmp_path),
+    }
+    s = load_runtime_settings(env)
+    assert isinstance(s, RuntimeSettings)
+    assert s.log_level == "WARNING"
+    assert s.backend_kind == "in_memory"
+    assert s.transport == "sse"
+    assert s.obsidian_vault_path is not None
+    assert s.obsidian_vault_path.resolve() == tmp_path.resolve()
+
+
+def test_create_backend_in_memory() -> None:
+    s = load_runtime_settings({"NOTES_BACKEND": "in_memory"})
+    b = create_backend(s)
+    from mcp_notes.backend import InMemoryBackend
+
+    assert isinstance(b, InMemoryBackend)
+
+
+def test_create_backend_obsidian(tmp_path) -> None:
+    s = load_runtime_settings({"NOTES_BACKEND": "obsidian", "OBSIDIAN_VAULT_PATH": str(tmp_path)})
+    b = create_backend(s)
+    assert isinstance(b, ObsidianBackend)
+
+
+def test_create_backend_obsidian_missing_path() -> None:
+    s = load_runtime_settings({"NOTES_BACKEND": "obsidian"})
+    with pytest.raises(ValueError, match="OBSIDIAN_VAULT_PATH"):
+        create_backend(s)
+
+
+def test_create_backend_obsidian_not_dir(tmp_path) -> None:
+    f = tmp_path / "file.txt"
+    f.write_text("x", encoding="utf-8")
+    s = load_runtime_settings({"NOTES_BACKEND": "obsidian", "OBSIDIAN_VAULT_PATH": str(f)})
+    with pytest.raises(ValueError, match="not a directory"):
+        create_backend(s)
