@@ -29,7 +29,7 @@ dev: install
 
 test:
 	@echo "Running tests with coverage..."
-	uv run pytest --cov=src/mcp_notes --cov-report=term-missing --cov-report=html tests/
+	uv run pytest --cov=src/mcp_notes --cov-report=term-missing --cov-report=html --cov-fail-under=80 tests/
 	@echo ""
 	@echo "Coverage report generated: htmlcov/index.html"
 
