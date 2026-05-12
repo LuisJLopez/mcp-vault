@@ -399,6 +399,8 @@ This project is licensed under the MIT License—see [LICENSE](LICENSE) for deta
 
 Questions or suggestions? Open an [issue](https://github.com/LuisJLopez/MCP1/issues) or start a [discussion](https://github.com/LuisJLopez/MCP1/discussions).
 
+For **security vulnerabilities**, use [GitHub private security advisories](https://github.com/LuisJLopez/MCP1/security/advisories/new) (see [SECURITY.md](SECURITY.md)); please do not report undisclosed issues in public issues.
+
 ---
 
 **Happy note-taking! 📝**

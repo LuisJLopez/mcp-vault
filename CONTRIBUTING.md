@@ -183,6 +183,10 @@ Closes #42
 4. Update CHANGELOG.md with your changes
 5. Link related issues in the PR description
 
+## Reporting security issues
+
+Do **not** open a public issue for security vulnerabilities. Use **[GitHub private security advisories](https://github.com/LuisJLopez/MCP1/security/advisories/new)** instead. See [SECURITY.md](SECURITY.md) for the full policy.
+
 ## Reporting Issues
 
 - Use GitHub Issues for bug reports and feature requests
