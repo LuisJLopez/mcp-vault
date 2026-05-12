@@ -94,7 +94,7 @@ def _repo_dotenv_path(package_dir: Path) -> Path | None:
     """Return ``.env`` next to ``pyproject.toml`` when walking up from ``package_dir``.
 
     MCP hosts (e.g. Claude Desktop) often start the server with a working directory that
-    is not the git checkout, so ``load_dotenv()`` alone never sees ``MCP1/.env``. Loading
+    is not the git checkout, so ``load_dotenv()`` alone never sees ``mcp-vault/.env``. Loading
     the repo's ``.env`` when it sits beside this package's project root fixes that.
     """
     for ancestor in package_dir.parents:

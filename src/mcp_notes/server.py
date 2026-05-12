@@ -319,7 +319,7 @@ async def server_info() -> dict[str, Any]:
 def main() -> None:
     """Entry point for the MCP Notes server.
 
-    Can be invoked directly or via the mcp-notes CLI command.
+    Can be invoked directly or via the mcp-vault CLI command.
     """
     global backend
 
