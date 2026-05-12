@@ -20,4 +20,4 @@ repos:
     hooks:
       - id: mypy
         args: [--strict, --no-implicit-reexport]
-        additional_dependencies: [types-all]
+        additional_dependencies: [types-PyYAML>=6.0.12]
