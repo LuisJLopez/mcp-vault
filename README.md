@@ -72,10 +72,60 @@ uv run mcp-notes
 
 The server reads a local ``.env`` if present (via ``python-dotenv``). It starts with **stdio** transport by default unless ``MCP_TRANSPORT`` is set (see [Environment Variables](#environment-variables)).
 
-### Using with Claude Desktop
+### Using with Claude Desktop (the Claude app)
 
-1. Locate your Claude config file: `~/.claude_desktop_config.json`
-2. Add the following to the `mcpServers` section:
+These steps are for the **Claude desktop application** (Anthropic’s macOS/Windows app), not the terminal `claude` CLI.
+
+1. **Install the project once** (Terminal):
+
+   ```bash
+   cd /path/to/MCP1
+   uv sync
+   ```
+
+2. **Quit Claude completely** (macOS: **Cmd+Q**). A window close is not enough.
+
+3. **Edit the MCP config file**
+
+   - In Claude: **Settings → Developer → Edit config**, **or**
+   - On **macOS** open: **`~/Library/Application Support/Claude/claude_desktop_config.json`**
+     (On Windows: `%APPDATA%\Claude\claude_desktop_config.json`; on Linux: `~/.config/Claude/claude_desktop_config.json`.)
+
+4. **Merge** a `mcpServers` entry so Claude starts your **local** checkout (replace the path with your real `MCP1` folder):
+
+   ```json
+   {
+     "mcpServers": {
+       "mcp-notes": {
+         "command": "uv",
+         "args": ["--directory", "/Users/you/Software/MCP1", "run", "mcp-notes"]
+       }
+     }
+   }
+   ```
+
+   If the file already has `"mcpServers"`, add only the `"mcp-notes": { ... }` block inside it. Keep the file valid JSON (commas between keys).
+
+5. **Save**, then **launch Claude** again.
+
+6. **Start a new chat** and confirm MCP tools appear (e.g. hammer / tools menu). Ask something like: *“Using mcp-notes, create a note titled …”*.
+
+7. **Optional — Obsidian vault on disk:** in `MCP1`, copy `.env.example` to `.env`, set `NOTES_BACKEND=obsidian` and `OBSIDIAN_VAULT_PATH` to your vault folder, then **quit and reopen Claude** so the server reloads env.
+
+### Using with Claude Code (CLI / project MCP)
+
+If you use **Claude Code** (the `claude` CLI / project workflow), add a **stdio** server from the repo root:
+
+```bash
+cd /path/to/MCP1
+claude mcp add --transport stdio --scope project mcp-notes -- uv run mcp-notes
+```
+
+Then run **`claude mcp list`**, start Claude Code from **`MCP1`**, and **approve** the project MCP server if prompted. Alternatively, commit a **`.mcp.json`** at the project root with the same `command` / `args` as in [Claude Code MCP docs](https://code.claude.com/docs/en/mcp).
+
+### Older: PyPI-only install (no local clone)
+
+If you install **`mcp-notes` from PyPI** instead of a git checkout, you can point Claude Desktop at the published package:
 
 ```json
 {
@@ -87,9 +137,6 @@ The server reads a local ``.env`` if present (via ``python-dotenv``). It starts 
   }
 }
 ```
-
-3. Restart Claude Desktop
-4. Try asking: *"Create a note about my project roadmap with tags 'project' and 'planning'"*
 
 ## Architecture
 
