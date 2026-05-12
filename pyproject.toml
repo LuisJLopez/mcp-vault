@@ -3,16 +3,16 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "mcp-notes"
+name = "mcp-vault"
 version = "0.1.0-alpha"
-description = "A production-ready MCP server for note-taking with Obsidian integration support"
+description = "An MCP server that gives Claude persistent memory through your Obsidian vault — create, search, and manage notes directly from any AI chat."
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [
     { name = "Luis Lopez", email = "LuisJLopez@users.noreply.github.com" }
 ]
 license = { text = "MIT" }
-keywords = ["mcp", "notes", "obsidian", "fastapi", "ai"]
+keywords = ["mcp", "notes", "obsidian", "vault", "ai", "claude", "memory"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
@@ -45,8 +45,11 @@ dev = [
     "types-PyYAML>=6.0.12",
 ]
 
+[tool.hatch.build.targets.wheel]
+packages = ["src/mcp_notes"]
+
 [project.scripts]
-mcp-notes = "mcp_notes:main"
+mcp-vault = "mcp_notes:main"
 
 [tool.ruff]
 line-length = 120

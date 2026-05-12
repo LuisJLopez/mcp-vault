@@ -18,7 +18,7 @@ labels: bug
 
 - OS:
 - Python version (`python -V`):
-- Install / commit (e.g. `pip show mcp-notes` or `git rev-parse --short HEAD`):
+- Install / commit (e.g. `pip show mcp-vault` or `git rev-parse --short HEAD`):
 
 ## Anything else?
 

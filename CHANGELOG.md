@@ -9,12 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Initial alpha release of MCP Notes
+- Initial alpha release of MCP Vault
 - In-memory note backend with CRUD operations
 - Full-text search across notes
 - Tag management and filtering
 - FastMCP server with stdio transport
-- CLI entry point (`mcp-notes` command)
+- CLI entry point (`mcp-vault` command)
 - Comprehensive test suite with pytest
 - Ruff linting and mypy type checking
 - GitHub Actions CI/CD pipeline

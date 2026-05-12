@@ -1,6 +1,6 @@
-# Contributing to MCP Notes
+# Contributing to MCP Vault
 
-Thank you for your interest in contributing to MCP Notes! This document provides guidelines and instructions for contributing.
+Thank you for your interest in contributing to MCP Vault! This document provides guidelines and instructions for contributing.
 
 ## Development Setup
 
@@ -13,8 +13,8 @@ Thank you for your interest in contributing to MCP Notes! This document provides
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/LuisJLopez/MCP1.git
-   cd MCP1
+   git clone https://github.com/LuisJLopez/mcp-vault.git
+   cd mcp-vault
    ```
 
 2. **Install dependencies**
@@ -61,7 +61,7 @@ make ci
 ### Development Server
 
 ```bash
-# Start MCP Notes server in development mode
+# Start MCP Vault server in development mode
 make dev
 ```
 
@@ -185,7 +185,7 @@ Closes #42
 
 ## Reporting security issues
 
-Do **not** open a public issue for security vulnerabilities. Use **[GitHub private security advisories](https://github.com/LuisJLopez/MCP1/security/advisories/new)** instead. See [SECURITY.md](SECURITY.md) for the full policy.
+Do **not** open a public issue for security vulnerabilities. Use **[GitHub private security advisories](https://github.com/LuisJLopez/mcp-vault/security/advisories/new)** instead. See [SECURITY.md](SECURITY.md) for the full policy.
 
 ## Reporting Issues
 

@@ -10,7 +10,7 @@ What are you trying to accomplish?
 
 ## Proposed behavior
 
-How would you like MCP Notes to behave?
+How would you like MCP Vault to behave?
 
 ## Alternatives considered
 

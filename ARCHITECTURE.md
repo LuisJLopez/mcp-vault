@@ -1,8 +1,8 @@
 # ARCHITECTURE.md
 
-## MCP Notes Architecture
+## MCP Vault Architecture
 
-MCP Notes is built with a modular, layered architecture designed for extensibility and maintainability.
+MCP Vault is built with a modular, layered architecture designed for extensibility and maintainability.
 
 ### High-Level Architecture
 
@@ -32,7 +32,7 @@ MCP Notes is built with a modular, layered architecture designed for extensibili
                │                    │
       ┌────────▼──────────┐  ┌──────▼──────────────┐
       │ InMemoryBackend   │  │ ObsidianBackend     │
-      │ - Dict storage    │  │ - ``.mcp-notes/``   │
+      │ - Dict storage    │  │ - ``mcp-vault/``    │
       │ - Ephemeral       │  │ - YAML frontmatter │
       └───────────────────┘  └─────────────────────┘
 ```
@@ -58,7 +58,7 @@ Each tool validates inputs (via Pydantic where applicable), delegates to the bac
 
 #### **2. Configuration** (`src/mcp_notes/config.py`)
 
-- Loads optional `.env` via `python-dotenv` (`apply_dotenv`): cwd walk first, then repo-root `.env` beside `pyproject.toml` so MCP hosts with a foreign cwd still load `MCP1/.env`
+- Loads optional `.env` via `python-dotenv` (`apply_dotenv`): cwd walk first, then repo-root `.env` beside `pyproject.toml` so MCP hosts with a foreign cwd still load `mcp-vault/.env`
 - Parses `LOG_LEVEL`, optional explicit `NOTES_BACKEND`, `MCP_TRANSPORT`, and `OBSIDIAN_VAULT_PATH`
 - When `NOTES_BACKEND` is **unset** and `OBSIDIAN_VAULT_PATH` resolves to an **existing directory**, the effective backend is **Obsidian**; otherwise **in-memory**. Explicit `NOTES_BACKEND=in_memory` or `obsidian` always wins.
 - `create_backend()` returns `InMemoryBackend` or `ObsidianBackend` accordingly
@@ -72,7 +72,7 @@ Defines the contract that all backends must implement (create, read, update, del
 **Concrete implementations**
 
 - **`InMemoryBackend`**: dict-backed storage for development and tests; data is lost on process exit.
-- **`ObsidianBackend`** (`src/mcp_notes/obsidian_backend.py`): persists each note as `<vault>/.mcp-notes/<uuid>.md` with YAML frontmatter (title, tags, timestamps, `note_id`) and a Markdown body. Note IDs are UUID strings; filenames match to avoid path traversal outside the notes directory.
+- **`ObsidianBackend`** (`src/mcp_notes/obsidian_backend.py`): persists each note as `<vault>/mcp-vault/<uuid>.md` with YAML frontmatter (title, tags, timestamps, `note_id`) and a Markdown body. Note IDs are UUID strings; filenames match to avoid path traversal outside the notes directory.
 
 Shared **`calculate_relevance()`** implements the same scoring rules for in-memory and vault search.
 
@@ -175,12 +175,12 @@ The abstract backend interface enables:
 **ObsidianBackend**
 
 - Create / read / update / delete: O(1) per note (single file)
-- Search / list / get_tags: O(n) over files under `.mcp-notes/`
+- Search / list / get_tags: O(n) over files under `mcp-vault/`
 
 ### Security Considerations
 
 1. **Input validation** via Pydantic on create/update payloads.
-2. **Obsidian note paths** restricted to UUID filenames inside `<vault>/.mcp-notes/`.
+2. **Obsidian note paths** restricted to UUID filenames inside `<vault>/mcp-vault/`.
 3. **No dynamic code execution** in note handling.
 4. **Symlinks**: resolved paths must remain under the configured notes directory before writes.
 

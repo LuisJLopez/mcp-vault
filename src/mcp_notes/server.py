@@ -19,7 +19,7 @@ from .obsidian_backend import ObsidianBackend
 logger = logging.getLogger(__name__)
 
 # Default backend at import (tests may monkeypatch ``backend`` before tools run)
-mcp = FastMCP("MCP Notes")
+mcp = FastMCP("MCP Vault")
 backend: BaseNoteBackend = InMemoryBackend()
 
 
@@ -342,7 +342,7 @@ def main() -> None:
         sys.exit(1)
 
     logger.info(
-        "Starting MCP Notes server (v0.1.0-alpha) with %s transport and %s backend",
+        "Starting MCP Vault server (v0.1.0-alpha) with %s transport and %s backend",
         settings.transport,
         settings.backend_kind,
     )

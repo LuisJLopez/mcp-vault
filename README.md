@@ -1,15 +1,15 @@
-# MCP Notes
+# MCP Vault
 
-A production-ready Model Context Protocol (MCP) server for intelligent note-taking, built with **FastMCP** from the [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) and designed for seamless Obsidian integration. Optional FastAPI/uvicorn dependencies are included for future HTTP-style deployment.
+An MCP server that gives Claude persistent memory through your Obsidian vault — create, search, and manage notes directly from any AI chat. Built with **FastMCP** from the [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk).
 
-[![CI](https://github.com/LuisJLopez/MCP1/actions/workflows/ci.yml/badge.svg)](https://github.com/LuisJLopez/MCP1/actions)
-[![Code Coverage](https://codecov.io/gh/LuisJLopez/MCP1/branch/main/graph/badge.svg)](https://codecov.io/gh/LuisJLopez/MCP1)
+[![CI](https://github.com/LuisJLopez/mcp-vault/actions/workflows/ci.yml/badge.svg)](https://github.com/LuisJLopez/mcp-vault/actions)
+[![Code Coverage](https://codecov.io/gh/LuisJLopez/mcp-vault/branch/main/graph/badge.svg)](https://codecov.io/gh/LuisJLopez/mcp-vault)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 ## Overview
 
-MCP Notes enables Claude and other AI clients to create, read, update, search, and manage notes through a standardized MCP interface. Point **`OBSIDIAN_VAULT_PATH`** at your vault (via **`.env`**) to persist notes under **`mcp-notes/`** as Markdown; use **`NOTES_BACKEND=in_memory`** only when you want ephemeral storage.
+MCP Vault enables Claude and other AI clients to create, read, update, search, and manage notes through a standardized MCP interface. Point **`OBSIDIAN_VAULT_PATH`** at your vault (via **`.env`**) to persist notes under **`mcp-notes/`** as Markdown; use **`NOTES_BACKEND=in_memory`** only when you want ephemeral storage.
 
 <table>
   <tr>
@@ -73,8 +73,8 @@ MCP Notes enables Claude and other AI clients to create, read, update, search, a
 
 ```bash
 # Clone the repository
-git clone https://github.com/LuisJLopez/MCP1.git
-cd MCP1
+git clone https://github.com/LuisJLopez/mcp-vault.git
+cd mcp-vault
 
 # Install dependencies
 make install
@@ -86,14 +86,14 @@ make pre-commit-install
 ### Running the Server
 
 ```bash
-# Start the MCP Notes server
+# Start the server
 make dev
 
 # Or directly:
-uv run mcp-notes
+uv run mcp-vault
 ```
 
-The server reads ``.env`` via ``python-dotenv``: first from the process working directory (and parents), then from **this repo’s root** (the directory that contains ``pyproject.toml``) if that file exists. That way MCP clients that start the process with an unrelated cwd still pick up ``MCP1/.env``. It starts with **stdio** transport by default unless ``MCP_TRANSPORT`` is set (see [Environment Variables](#environment-variables)).
+The server reads ``.env`` via ``python-dotenv``: first from the process working directory (and parents), then from **this repo’s root** (the directory that contains ``pyproject.toml``) if that file exists. That way MCP clients that start the process with an unrelated cwd still pick up ``mcp-vault/.env``. It starts with **stdio** transport by default unless ``MCP_TRANSPORT`` is set (see [Environment Variables](#environment-variables)).
 
 ### Using with Claude Desktop (the Claude app)
 
@@ -102,7 +102,7 @@ These steps are for the **Claude desktop application** (Anthropic’s macOS/Wind
 1. **Install the project once** (Terminal):
 
    ```bash
-   cd /path/to/MCP1
+   cd /path/to/mcp-vault
    uv sync
    ```
 
@@ -114,48 +114,48 @@ These steps are for the **Claude desktop application** (Anthropic’s macOS/Wind
    - On **macOS** open: **`~/Library/Application Support/Claude/claude_desktop_config.json`**
      (On Windows: `%APPDATA%\Claude\claude_desktop_config.json`; on Linux: `~/.config/Claude/claude_desktop_config.json`.)
 
-4. **Merge** a `mcpServers` entry so Claude starts your **local** checkout (replace the path with your real `MCP1` folder):
+4. **Merge** a `mcpServers` entry so Claude starts your **local** checkout (replace the path with your real `mcp-vault` folder):
 
    ```json
    {
      "mcpServers": {
-       "mcp-notes": {
+       "mcp-vault": {
          "command": "uv",
-         "args": ["--directory", "/Users/you/Software/MCP1", "run", "mcp-notes"]
+         "args": ["--directory", "/Users/you/Software/mcp-vault", "run", "mcp-vault"]
        }
      }
    }
    ```
 
-   If the file already has `"mcpServers"`, add only the `"mcp-notes": { ... }` block inside it. Keep the file valid JSON (commas between keys).
+   If the file already has `"mcpServers"`, add only the `"mcp-vault": { ... }` block inside it. Keep the file valid JSON (commas between keys).
 
 5. **Save**, then **launch Claude** again.
 
-6. **Start a new chat** and confirm MCP tools appear (e.g. hammer / tools menu). Ask something like: *“Using mcp-notes, create a note titled …”*.
+6. **Start a new chat** and confirm MCP tools appear (e.g. hammer / tools menu). Ask something like: *“Using mcp-vault, create a note titled …”*.
 
-7. **Store notes in your Obsidian vault (recommended):** in `MCP1`, copy `.env.example` to **`.env`** (gitignored) and set **`OBSIDIAN_VAULT_PATH`** to the **absolute path** of your vault root (the folder that contains `.obsidian`). You can **omit** `NOTES_BACKEND`: if the path exists and is a directory, the server uses the **Obsidian** backend and writes Markdown under **`<vault>/mcp-notes/`**. Set **`NOTES_BACKEND=in_memory`** only if you want RAM-only notes for testing.
+7. **Store notes in your Obsidian vault (recommended):** in `mcp-vault`, copy `.env.example` to **`.env`** (gitignored) and set **`OBSIDIAN_VAULT_PATH`** to the **absolute path** of your vault root (the folder that contains `.obsidian`). You can **omit** `NOTES_BACKEND`: if the path exists and is a directory, the server uses the **Obsidian** backend and writes Markdown under **`<vault>/mcp-notes/`**. Set **`NOTES_BACKEND=in_memory`** only if you want RAM-only notes for testing.
 
 ### Using with Claude Code (CLI / project MCP)
 
 If you use **Claude Code** (the `claude` CLI / project workflow), add a **stdio** server from the repo root:
 
 ```bash
-cd /path/to/MCP1
-claude mcp add --transport stdio --scope project mcp-notes -- uv run mcp-notes
+cd /path/to/mcp-vault
+claude mcp add --transport stdio --scope project mcp-vault -- uv run mcp-vault
 ```
 
-Then run **`claude mcp list`**, start Claude Code from **`MCP1`**, and **approve** the project MCP server if prompted. Alternatively, commit a **`.mcp.json`** at the project root with the same `command` / `args` as in [Claude Code MCP docs](https://code.claude.com/docs/en/mcp).
+Then run **`claude mcp list`**, start Claude Code from **`mcp-vault`**, and **approve** the project MCP server if prompted. Alternatively, commit a **`.mcp.json`** at the project root with the same `command` / `args` as in [Claude Code MCP docs](https://code.claude.com/docs/en/mcp).
 
 ### Older: PyPI-only install (no local clone)
 
-If you install **`mcp-notes` from PyPI** instead of a git checkout, you can point Claude Desktop at the published package:
+If you install **`mcp-vault` from PyPI** instead of a git checkout, you can point Claude Desktop at the published package:
 
 ```json
 {
   "mcpServers": {
     "notes": {
       "command": "uv",
-      "args": ["run", "--with", "mcp-notes", "mcp-notes"]
+      "args": ["run", "--with", "mcp-vault", "mcp-vault"]
     }
   }
 }
@@ -190,7 +190,7 @@ If you install **`mcp-notes` from PyPI** instead of a git checkout, you can poin
 ### Directory Structure
 
 ```
-MCP1/
+mcp-vault/
 ├── src/mcp_notes/
 │   ├── __init__.py              # Package entry point
 │   ├── server.py                # FastMCP server & tools
@@ -402,7 +402,7 @@ MCP_TRANSPORT=stdio
 
 ## Future work
 
-There is no versioned public roadmap. The README describes what exists today. Larger ideas (wikilinks, attachments, richer search, HTTP deployment, multi-vault, and similar) may be explored over time. Use [GitHub Issues](https://github.com/LuisJLopez/MCP1/issues) to discuss priorities or propose features.
+There is no versioned public roadmap. The README describes what exists today. Larger ideas (wikilinks, attachments, richer search, HTTP deployment, multi-vault, and similar) may be explored over time. Use [GitHub Issues](https://github.com/LuisJLopez/mcp-vault/issues) to discuss priorities or propose features.
 
 ## Contributing
 
@@ -412,8 +412,8 @@ Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines
 
 ```bash
 # Fork and clone
-git clone https://github.com/LuisJLopez/MCP1.git
-cd MCP1
+git clone https://github.com/LuisJLopez/mcp-vault.git
+cd mcp-vault
 
 # Create a feature branch
 git checkout -b feature/your-feature
@@ -434,11 +434,11 @@ git push origin feature/your-feature
 
 ## Troubleshooting
 
-### "mcp-notes: command not found"
+### "mcp-vault: command not found"
 
 Make sure UV installed the package:
 ```bash
-uv run mcp-notes --help
+uv run mcp-vault --help
 ```
 
 If this works, add the UV binary path to your PATH, or use `uv run` prefix for all commands.
@@ -477,9 +477,9 @@ This project is licensed under the MIT License—see [LICENSE](LICENSE) for deta
 
 ## Contact
 
-Questions or suggestions? Open an [issue](https://github.com/LuisJLopez/MCP1/issues) or start a [discussion](https://github.com/LuisJLopez/MCP1/discussions).
+Questions or suggestions? Open an [issue](https://github.com/LuisJLopez/mcp-vault/issues) or start a [discussion](https://github.com/LuisJLopez/mcp-vault/discussions).
 
-For **security vulnerabilities**, use [GitHub private security advisories](https://github.com/LuisJLopez/MCP1/security/advisories/new) (see [SECURITY.md](SECURITY.md)); please do not report undisclosed issues in public issues.
+For **security vulnerabilities**, use [GitHub private security advisories](https://github.com/LuisJLopez/mcp-vault/security/advisories/new) (see [SECURITY.md](SECURITY.md)); please do not report undisclosed issues in public issues.
 
 ---
 

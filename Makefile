@@ -2,7 +2,7 @@
 
 # Default target
 help:
-	@echo "MCP Notes - Production-Ready Note-Taking MCP Server"
+	@echo "MCP Vault - Persistent Memory for Claude via Obsidian"
 	@echo ""
 	@echo "Available commands:"
 	@echo ""
@@ -24,8 +24,8 @@ install:
 	uv sync
 
 dev: install
-	@echo "Starting MCP Notes server in development mode..."
-	uv run mcp-notes
+	@echo "Starting MCP Vault server in development mode..."
+	uv run mcp-vault
 
 test:
 	@echo "Running tests with coverage..."
