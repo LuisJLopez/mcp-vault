@@ -47,7 +47,7 @@ MCP Vault enables Claude and other AI clients to create, read, update, search, a
 - Date-range and regex search are not implemented yet; see [Future work](#future-work).
 
 🏷️ **Tag Management**
-- Add, remove, and organize notes with tags
+- Add tags to notes; replace the full tag set via `update_note`
 - Discover all tags in your vault
 
 📦 **Production Ready**
@@ -216,10 +216,10 @@ mcp-vault/
 
 ## Available MCP Tools
 
-All tools are async and fully typed.
+All tools are async and fully typed. Each returns `{ "success": true, ... }` on success or `{ "success": false, "error": "..." }` on failure.
 
 ### create_note
-Create a new note with optional tags.
+Create a new note with optional tags. Notes are saved as `<slug>-<timestamp>.md` in `<vault>/mcp-notes/`.
 
 ```
 Input:
@@ -228,16 +228,18 @@ Input:
   - tags: list[str] (optional, default: [])
 
 Output:
-  - note_id: str
-  - created_at: datetime
-  - metadata: dict
+  - note_id: str  (UUID, stable identifier)
+  - title: str
+  - created_at: ISO datetime
+  - tags: list[str]
+  - word_count: int
 ```
 
 **Example:**
 ```
 User: "Create a note titled 'Meeting Notes' with content 'Discussed Q2 roadmap' and tag 'work'"
 → create_note(title="Meeting Notes", content="Discussed Q2 roadmap", tags=["work"])
-→ Returns: { note_id: "abc123", created_at: "2026-05-12T10:30:00", metadata: {...} }
+→ Returns: { note_id: "a1b2c3d4-e5f6-...", created_at: "2026-05-12T10:30:00", ... }
 ```
 
 ### read_note
@@ -245,34 +247,44 @@ Retrieve a note by ID.
 
 ```
 Input:
-  - note_id: str (required)
+  - note_id: str (required, UUID)
 
 Output:
-  - note_id: str
-  - title: str
-  - content: str
-  - tags: list[str]
-  - created_at: datetime
-  - updated_at: datetime
+  - note_id, title, content, tags, created_at, updated_at, word_count, char_count
 ```
 
 ### update_note
-Modify note content and/or tags.
+Modify note content and/or replace tags.
 
 ```
 Input:
   - note_id: str (required)
-  - content: str (optional)
-  - tags: list[str] (optional)
+  - content: str (optional — replaces existing content)
+  - tags: list[str] (optional — replaces existing tag set)
 
 Output:
   - note_id: str
-  - updated_at: datetime
-  - changes: dict
+  - updated_at: ISO datetime
+  - changes: { content: bool, tags: bool, new_tags: list[str] | null }
+```
+
+### rename_note
+Rename a note — updates the title in frontmatter and renames the file on disk.
+
+```
+Input:
+  - note_id: str (required)
+  - new_title: str (required)
+
+Output:
+  - note_id: str
+  - old_title: str
+  - new_title: str
+  - updated_at: ISO datetime
 ```
 
 ### delete_note
-Remove a note.
+Remove a note permanently.
 
 ```
 Input:
@@ -280,20 +292,21 @@ Input:
 
 Output:
   - success: bool
-  - deleted_at: datetime
+  - note_id: str
+  - deleted_at: ISO datetime
 ```
 
 ### search_notes
-Search notes by text query and optional tag filters. When ``tags`` is provided, each result note must contain **all** of those tags.
+Full-text search across titles, content, and tags. When `tags` is provided, each result must contain **all** listed tags (AND semantics).
 
 ```
 Input:
   - query: str (required)
   - tags: list[str] (optional, AND filter)
-  - limit: int (optional, default: 50)
+  - limit: int (optional, default: 50, max: 500)
 
 Output:
-  - results: list[Note]
+  - results: list[{ note_id, title, content (truncated), tags, relevance_score }]
   - total: int
   - query_time_ms: int
 ```
@@ -306,19 +319,20 @@ User: "Search for notes about 'roadmap' tagged with 'work'"
 ```
 
 ### list_notes
-Get all notes with metadata.
+List all notes with full metadata.
 
 ```
 Input:
-  - limit: int (optional, default: 100)
+  - limit: int (optional, default: 100, max: 1000)
 
 Output:
-  - notes: list[NoteMetadata]
+  - notes: list[{ note_id, title, content, tags, created_at, updated_at, word_count, char_count }]
   - total: int
+  - limit: int
 ```
 
 ### add_tags
-Add tags to an existing note.
+Add tags to an existing note (merges with existing tags).
 
 ```
 Input:
@@ -327,16 +341,32 @@ Input:
 
 Output:
   - note_id: str
-  - tags: list[str]
+  - tags: list[str]  (full updated tag set)
 ```
 
 ### get_tags
-List all unique tags in the vault.
+List all unique tags across all notes in the vault.
 
 ```
 Output:
-  - tags: list[str]
+  - tags: list[str]  (sorted)
   - count: int
+```
+
+### server_info
+Diagnostic tool — confirms which backend is active and where notes are being written.
+
+```
+Output (Obsidian backend):
+  - backend: "obsidian"
+  - vault_path: str
+  - notes_dir: str
+  - persistent: true
+
+Output (in-memory backend):
+  - backend: "in_memory"
+  - persistent: false
+  - warning: str
 ```
 
 ## Development

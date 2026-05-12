@@ -100,6 +100,22 @@ class TestObsidianCrud:
             await vault_backend.rename_note("00000000-0000-4000-8000-000000000099", "X")
 
     @pytest.mark.asyncio
+    async def test_symlink_in_notes_dir_is_ignored(self, vault_backend: ObsidianBackend, tmp_path) -> None:
+        """A symlink inside mcp-notes/ pointing outside the vault must not be read."""
+        import os
+
+        secret = tmp_path.parent / "secret.md"
+        secret.write_text(
+            "---\nnote_id: evil\ntitle: Evil\ntags: []\ncreated_at: '2026-01-01T00:00:00'\nupdated_at: '2026-01-01T00:00:00'\n---\nshould not appear\n",
+            encoding="utf-8",
+        )
+        link = tmp_path / "mcp-notes" / "symlink.md"
+        os.symlink(secret, link)
+        # list_notes must skip the symlink gracefully — no exception and no evil note
+        notes, total = await vault_backend.list_notes()
+        assert all(n.note_id != "evil" for n in notes)
+
+    @pytest.mark.asyncio
     async def test_legacy_uuid_filename_still_readable(self, vault_backend: ObsidianBackend, tmp_path) -> None:
         """Files with legacy UUID filenames (pre-slug era) are still found and loaded."""
         import uuid

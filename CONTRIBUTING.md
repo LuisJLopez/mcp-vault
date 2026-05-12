@@ -120,11 +120,12 @@ Example test:
 ```python
 import pytest
 from mcp_notes.backend import InMemoryBackend
+from mcp_notes.models import NoteCreateRequest
 
 @pytest.mark.asyncio
 async def test_create_note():
     backend = InMemoryBackend()
-    note = await backend.create_note("Test", "Content", ["tag1"])
+    note = await backend.create_note(NoteCreateRequest(title="Test", content="Content", tags=["tag1"]))
     assert note.title == "Test"
     assert "tag1" in note.tags
 ```

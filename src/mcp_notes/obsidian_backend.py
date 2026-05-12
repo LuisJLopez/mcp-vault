@@ -66,26 +66,45 @@ class ObsidianBackend(BaseNoteBackend):
         self._notes_dir.mkdir(parents=True, exist_ok=True)
 
     def _assert_path_in_notes_dir(self, path: Path) -> Path:
+        """Resolve ``path`` and verify it is contained within the notes directory.
+
+        Uses ``Path.is_relative_to`` (Python 3.9+) rather than a string prefix
+        check, which avoids false positives when a sibling directory name begins
+        with the same characters as the notes directory.
+        """
         resolved = path.resolve()
-        if not str(resolved).startswith(str(self._notes_dir)):
+        if not resolved.is_relative_to(self._notes_dir):
             raise InvalidNoteDataError("Note path escapes vault notes directory")
         return resolved
+
+    def _safe_read(self, path: Path) -> str:
+        """Read ``path`` only if it is a regular file (not a symlink) inside the notes dir.
+
+        Symlinks inside ``mcp-notes/`` could point outside the vault; we resolve
+        and re-check containment after any link resolution to prevent data leakage.
+        """
+        resolved = path.resolve()
+        if not resolved.is_relative_to(self._notes_dir):
+            raise InvalidNoteDataError("Note path escapes vault notes directory")
+        if not resolved.is_file():
+            raise InvalidNoteDataError(f"Not a regular file: {path.name}")
+        return resolved.read_text(encoding="utf-8")
 
     def _find_path_by_id(self, note_id: str) -> Path:
         """Scan ``mcp-notes/`` for the file whose frontmatter ``note_id`` matches."""
         sid = note_id.strip()
         for path in self._notes_dir.glob("*.md"):
             try:
-                text = path.read_text(encoding="utf-8")
+                text = self._safe_read(path)
                 data, _ = _parse_frontmatter(text)
                 if str(data.get("note_id", "")) == sid:
-                    return self._assert_path_in_notes_dir(path)
+                    return path.resolve()
             except (InvalidNoteDataError, OSError):
                 continue
         raise NoteNotFoundError(note_id)
 
     def _load_note(self, path: Path, expected_id: str) -> Note:
-        text = path.read_text(encoding="utf-8")
+        text = self._safe_read(path)
         data, body = _parse_frontmatter(text)
         created_raw = data.get("created_at")
         updated_raw = data.get("updated_at")
@@ -221,7 +240,10 @@ class ObsidianBackend(BaseNoteBackend):
 
         results: list[SearchResult] = []
         for path in sorted(self._notes_dir.glob("*.md")):
-            note = self._load_note(path, path.stem)
+            try:
+                note = self._load_note(path, path.stem)
+            except (InvalidNoteDataError, OSError):
+                continue
             if tag_filter and not tag_filter.issubset(note.tags):
                 continue
             relevance = calculate_relevance(query_lower, note)
@@ -245,7 +267,10 @@ class ObsidianBackend(BaseNoteBackend):
     async def list_notes(self, limit: int = 100) -> tuple[list[Note], int]:
         all_notes: list[Note] = []
         for path in sorted(self._notes_dir.glob("*.md")):
-            all_notes.append(self._load_note(path, path.stem))
+            try:
+                all_notes.append(self._load_note(path, path.stem))
+            except (InvalidNoteDataError, OSError):
+                continue
         total = len(all_notes)
         return all_notes[:limit], total
 
@@ -261,6 +286,9 @@ class ObsidianBackend(BaseNoteBackend):
     async def get_tags(self) -> list[str]:
         all_tags: set[str] = set()
         for path in self._notes_dir.glob("*.md"):
-            note = self._load_note(path, path.stem)
+            try:
+                note = self._load_note(path, path.stem)
+            except (InvalidNoteDataError, OSError):
+                continue
             all_tags.update(note.tags)
         return sorted(all_tags)

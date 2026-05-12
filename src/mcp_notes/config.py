@@ -74,6 +74,14 @@ def _parse_transport(raw: str | None) -> Transport:
         "streamable_http": "streamable-http",
         "http": "streamable-http",
     }
+    if r not in aliases:
+        import logging
+
+        logging.getLogger(__name__).warning(
+            "Unknown MCP_TRANSPORT %r — falling back to 'stdio'. Valid values: %s",
+            raw,
+            ", ".join(sorted(aliases)),
+        )
     return aliases.get(r, "stdio")
 
 

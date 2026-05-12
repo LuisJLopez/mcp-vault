@@ -25,8 +25,9 @@ class TestServerTools:
 
     @pytest.mark.asyncio
     async def test_create_note_tool_error(self, isolated_backend: InMemoryBackend) -> None:
-        with pytest.raises(Exception):
-            await server.create_note("", "Content")
+        result = await server.create_note("", "Content")
+        assert result["success"] is False
+        assert "error" in result
 
     @pytest.mark.asyncio
     async def test_read_update_delete_flow(self, isolated_backend: InMemoryBackend) -> None:
@@ -101,6 +102,24 @@ class TestServerTools:
     async def test_rename_note_missing(self, isolated_backend: InMemoryBackend) -> None:
         result = await server.rename_note("00000000-0000-4000-8000-000000000001", "X")
         assert result["success"] is False
+
+    @pytest.mark.asyncio
+    async def test_server_info_in_memory(self, isolated_backend: InMemoryBackend) -> None:
+        result = await server.server_info()
+        assert result["backend"] == "in_memory"
+        assert result["persistent"] is False
+        assert "warning" in result
+
+    @pytest.mark.asyncio
+    async def test_server_info_obsidian(self, tmp_path: object, monkeypatch: pytest.MonkeyPatch) -> None:
+        from mcp_notes.obsidian_backend import ObsidianBackend
+
+        obs = ObsidianBackend(tmp_path)  # type: ignore[arg-type]
+        monkeypatch.setattr(server, "backend", obs)
+        result = await server.server_info()
+        assert result["backend"] == "obsidian"
+        assert result["persistent"] is True
+        assert "vault_path" in result
 
     @pytest.mark.asyncio
     async def test_add_tags_and_get_tags(self, isolated_backend: InMemoryBackend) -> None:

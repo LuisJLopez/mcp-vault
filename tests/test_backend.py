@@ -34,8 +34,10 @@ class TestCreateNote:
 
     @pytest.mark.asyncio
     async def test_create_note_empty_title(self, backend: InMemoryBackend) -> None:
-        """Test that empty title raises error."""
-        with pytest.raises(Exception):  # Pydantic validation error
+        """Test that empty title raises a Pydantic ValidationError."""
+        from pydantic import ValidationError
+
+        with pytest.raises(ValidationError):
             NoteCreateRequest(title="", content="Content")
 
     @pytest.mark.asyncio
@@ -311,3 +313,32 @@ class TestTagManagement:
         tags = await backend.get_tags()
 
         assert len(tags) == 0
+
+
+class TestRenameNote:
+    """Tests for rename_note on InMemoryBackend."""
+
+    @pytest.mark.asyncio
+    async def test_rename_success(self, backend: InMemoryBackend) -> None:
+        note = await backend.create_note(NoteCreateRequest(title="Old", content="body"))
+        renamed = await backend.rename_note(note.note_id, "New Title")
+        assert renamed.title == "New Title"
+        assert renamed.note_id == note.note_id
+
+    @pytest.mark.asyncio
+    async def test_rename_persists(self, backend: InMemoryBackend) -> None:
+        note = await backend.create_note(NoteCreateRequest(title="Old", content="body"))
+        await backend.rename_note(note.note_id, "Persisted")
+        loaded = await backend.read_note(note.note_id)
+        assert loaded.title == "Persisted"
+
+    @pytest.mark.asyncio
+    async def test_rename_empty_title_raises(self, backend: InMemoryBackend) -> None:
+        note = await backend.create_note(NoteCreateRequest(title="T", content="c"))
+        with pytest.raises(InvalidNoteDataError):
+            await backend.rename_note(note.note_id, "   ")
+
+    @pytest.mark.asyncio
+    async def test_rename_missing_note_raises(self, backend: InMemoryBackend) -> None:
+        with pytest.raises(NoteNotFoundError):
+            await backend.rename_note("nonexistent-id", "New")

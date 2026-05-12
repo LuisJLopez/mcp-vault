@@ -1,4 +1,4 @@
-"""FastMCP server implementation for MCP Notes."""
+"""FastMCP server implementation for MCP Vault."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from datetime import datetime
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
+from pydantic import ValidationError
 
 from .backend import BaseNoteBackend, InMemoryBackend
 from .config import apply_dotenv, create_backend, load_runtime_settings
@@ -48,7 +49,7 @@ async def create_note(title: str, content: str, tags: list[str] | None = None) -
             "tags": note.tags,
             "word_count": note.metadata.word_count,
         }
-    except MCP_NotesError as e:
+    except (MCP_NotesError, ValidationError) as e:
         logger.error("Error creating note: %s", e)
         return {"success": False, "error": str(e)}
 
@@ -341,8 +342,11 @@ def main() -> None:
         logger.error("%s", exc)
         sys.exit(1)
 
+    from . import __version__
+
     logger.info(
-        "Starting MCP Vault server (v0.1.0-alpha) with %s transport and %s backend",
+        "Starting MCP Vault server (v%s) with %s transport and %s backend",
+        __version__,
         settings.transport,
         settings.backend_kind,
     )
@@ -350,10 +354,10 @@ def main() -> None:
     try:
         mcp.run(transport=settings.transport)
     except KeyboardInterrupt:
-        logger.info("MCP Notes server shut down")
+        logger.info("MCP Vault server shut down")
         sys.exit(0)
     except Exception:
-        logger.exception("Fatal error in MCP Notes server")
+        logger.exception("Fatal error in MCP Vault server")
         sys.exit(1)
 
 

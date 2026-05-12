@@ -11,21 +11,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial alpha release of MCP Vault
 - In-memory note backend with CRUD operations
-- Full-text search across notes
-- Tag management and filtering
-- FastMCP server with stdio transport
+- Obsidian vault filesystem backend — notes persisted as `<slug>-<timestamp>.md` with YAML frontmatter under `<vault>/mcp-notes/`
+- Auto-backend selection: Obsidian when `OBSIDIAN_VAULT_PATH` is set; in-memory otherwise
+- Full-text search across notes, titles, and tags (AND tag semantics)
+- Tag management: add, replace, and list all tags across the vault
+- `rename_note` tool — updates title in frontmatter and renames file on disk
+- `server_info` diagnostic tool — confirms active backend and vault path
+- FastMCP server with stdio transport; SSE and streamable-HTTP available via `MCP_TRANSPORT`
 - CLI entry point (`mcp-vault` command)
-- Comprehensive test suite with pytest
-- Ruff linting and mypy type checking
-- GitHub Actions CI/CD pipeline
+- `.env` loading with fallback to repo root so MCP hosts with unrelated cwd still pick up config
+- Comprehensive test suite with pytest (≥80% coverage enforced)
+- Ruff linting and mypy strict type checking
+- GitHub Actions CI/CD pipeline (Python 3.10, 3.11, 3.12)
 - Pre-commit hooks for code quality
 - Makefile with common development commands
-- Production-ready project structure
 
-### Planned
+### Future work
 
-- Obsidian vault filesystem adapter (v1.0.0)
-- HTTP/JSON transport support
-- Advanced search with regex
+- HTTP/JSON transport with auth (FastAPI/uvicorn, optional dependency)
+- Advanced search: date ranges, regex, full-text index
 - Note templates
 - PyPI package distribution
