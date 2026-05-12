@@ -1,24 +1,25 @@
 """FastMCP server implementation for MCP Notes."""
 
+from __future__ import annotations
+
 import logging
+import sys
+import time
 from datetime import datetime
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
 
-from .backend import InMemoryBackend
+from .backend import BaseNoteBackend, InMemoryBackend
+from .config import apply_dotenv, create_backend, load_runtime_settings
 from .errors import MCP_NotesError
 from .models import NoteCreateRequest
 
-# Configure logging
-logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Initialize FastMCP server
+# Default backend at import (tests may monkeypatch ``backend`` before tools run)
 mcp = FastMCP("MCP Notes")
-
-# Initialize backend (will be made configurable in future)
-backend = InMemoryBackend()
+backend: BaseNoteBackend = InMemoryBackend()
 
 
 # Tool: create_note
@@ -47,7 +48,7 @@ async def create_note(title: str, content: str, tags: list[str] | None = None) -
             "word_count": note.metadata.word_count,
         }
     except MCP_NotesError as e:
-        logger.error(f"Error creating note: {e}")
+        logger.error("Error creating note: %s", e)
         return {"success": False, "error": str(e)}
 
 
@@ -77,15 +78,13 @@ async def read_note(note_id: str) -> dict[str, Any]:
             "char_count": note.metadata.char_count,
         }
     except MCP_NotesError as e:
-        logger.error(f"Error reading note {note_id}: {e}")
+        logger.error("Error reading note %s: %s", note_id, e)
         return {"success": False, "error": str(e)}
 
 
 # Tool: update_note
 @mcp.tool()
-async def update_note(
-    note_id: str, content: str | None = None, tags: list[str] | None = None
-) -> dict[str, Any]:
+async def update_note(note_id: str, content: str | None = None, tags: list[str] | None = None) -> dict[str, Any]:
     """Update a note's content and/or tags.
 
     Args:
@@ -110,7 +109,7 @@ async def update_note(
             },
         }
     except MCP_NotesError as e:
-        logger.error(f"Error updating note {note_id}: {e}")
+        logger.error("Error updating note %s: %s", note_id, e)
         return {"success": False, "error": str(e)}
 
 
@@ -133,15 +132,13 @@ async def delete_note(note_id: str) -> dict[str, Any]:
             "deleted_at": datetime.now().isoformat(),
         }
     except MCP_NotesError as e:
-        logger.error(f"Error deleting note {note_id}: {e}")
+        logger.error("Error deleting note %s: %s", note_id, e)
         return {"success": False, "error": str(e)}
 
 
 # Tool: search_notes
 @mcp.tool()
-async def search_notes(
-    query: str, tags: list[str] | None = None, limit: int = 50
-) -> dict[str, Any]:
+async def search_notes(query: str, tags: list[str] | None = None, limit: int = 50) -> dict[str, Any]:
     """Search notes by text query with optional tag filtering.
 
     Performs full-text search across note titles, content, and tags.
@@ -149,7 +146,7 @@ async def search_notes(
 
     Args:
         query: The search query string (required, non-empty).
-        tags: Optional list of tags to filter by (notes must have ALL tags).
+        tags: Optional list of tags to filter by (notes must have every listed tag).
         limit: Maximum number of results (default: 50, max: 500).
 
     Returns:
@@ -157,8 +154,6 @@ async def search_notes(
     """
     try:
         limit = min(max(limit, 1), 500)  # Clamp between 1 and 500
-
-        import time
 
         start_time = time.time()
         results, total_count = await backend.search_notes(query, tags=tags, limit=limit)
@@ -182,7 +177,7 @@ async def search_notes(
             "query_time_ms": query_time,
         }
     except MCP_NotesError as e:
-        logger.error(f"Error searching notes: {e}")
+        logger.error("Error searching notes: %s", e)
         return {"success": False, "error": str(e)}
 
 
@@ -218,7 +213,7 @@ async def list_notes(limit: int = 100) -> dict[str, Any]:
             "limit": limit,
         }
     except MCP_NotesError as e:
-        logger.error(f"Error listing notes: {e}")
+        logger.error("Error listing notes: %s", e)
         return {"success": False, "error": str(e)}
 
 
@@ -244,7 +239,7 @@ async def add_tags(note_id: str, tags: list[str]) -> dict[str, Any]:
             "updated_at": note.metadata.updated_at.isoformat(),
         }
     except MCP_NotesError as e:
-        logger.error(f"Error adding tags to {note_id}: {e}")
+        logger.error("Error adding tags to %s: %s", note_id, e)
         return {"success": False, "error": str(e)}
 
 
@@ -265,11 +260,8 @@ async def get_tags() -> dict[str, Any]:
             "count": len(tags),
         }
     except MCP_NotesError as e:
-        logger.error(f"Error getting tags: {e}")
+        logger.error("Error getting tags: %s", e)
         return {"success": False, "error": str(e)}
-
-
-
 
 
 def main() -> None:
@@ -277,20 +269,34 @@ def main() -> None:
 
     Can be invoked directly or via the mcp-notes CLI command.
     """
-    import sys
-    from typing import Literal
+    global backend
 
-    # Configure based on environment (can be extended for config file support)
-    transport_type: Literal["stdio", "sse", "streamable-http"] = "stdio"
+    apply_dotenv()
+    try:
+        settings = load_runtime_settings()
+    except ValueError as exc:
+        logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s", force=True)
+        logging.getLogger(__name__).error("%s", exc)
+        sys.exit(1)
 
-    logger.info(f"Starting MCP Notes server (v0.1.0-alpha) with {transport_type} transport")
+    log_level_name = settings.log_level
+    level = getattr(logging, log_level_name, logging.INFO)
+    logging.basicConfig(level=level, format="%(levelname)s %(name)s %(message)s", force=True)
 
     try:
-        # Run the MCP server
-        # The transport type determines how the server communicates with clients
-        # stdio: Standard input/output (suitable for CLI clients)
-        # http: HTTP server (future, for scalable deployment)
-        mcp.run(transport=transport_type)
+        backend = create_backend(settings)
+    except ValueError as exc:
+        logger.error("%s", exc)
+        sys.exit(1)
+
+    logger.info(
+        "Starting MCP Notes server (v0.1.0-alpha) with %s transport and %s backend",
+        settings.transport,
+        settings.backend_kind,
+    )
+
+    try:
+        mcp.run(transport=settings.transport)
     except KeyboardInterrupt:
         logger.info("MCP Notes server shut down")
         sys.exit(0)
