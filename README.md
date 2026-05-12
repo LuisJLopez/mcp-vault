@@ -11,6 +11,8 @@ A production-ready Model Context Protocol (MCP) server for intelligent note-taki
 
 MCP Notes enables Claude and other AI clients to create, read, update, search, and manage notes through a standardized MCP interface. Point **`OBSIDIAN_VAULT_PATH`** at your vault (via **`.env`**) to persist notes under **`.mcp-notes/`** as Markdown; use **`NOTES_BACKEND=in_memory`** only when you want ephemeral storage.
 
+![AMD earnings note saved by Claude and visible in Obsidian](docs/obsidian-note-preview.png)
+
 ### Key Features
 
 ✨ **Full CRUD Operations**
