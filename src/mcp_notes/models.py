@@ -9,12 +9,8 @@ from pydantic import BaseModel, Field
 class NoteMetadata(BaseModel):
     """Metadata associated with a note."""
 
-    created_at: datetime = Field(
-        default_factory=datetime.now, description="Timestamp when note was created"
-    )
-    updated_at: datetime = Field(
-        default_factory=datetime.now, description="Timestamp when note was last updated"
-    )
+    created_at: datetime = Field(default_factory=datetime.now, description="Timestamp when note was created")
+    updated_at: datetime = Field(default_factory=datetime.now, description="Timestamp when note was last updated")
     word_count: int = Field(default=0, description="Number of words in note content")
     char_count: int = Field(default=0, description="Number of characters in note content")
     custom: dict[str, Any] = Field(default_factory=dict, description="Custom metadata fields")
@@ -37,9 +33,7 @@ class NoteCreateRequest(BaseModel):
 
     title: str = Field(min_length=1, max_length=500, description="Note title")
     content: str = Field(description="Note content")
-    tags: list[str] = Field(
-        default_factory=list, max_length=50, description="Optional tags for the note"
-    )
+    tags: list[str] = Field(default_factory=list, max_length=50, description="Optional tags for the note")
 
 
 class NoteUpdateRequest(BaseModel):
@@ -56,9 +50,7 @@ class SearchResult(BaseModel):
     title: str = Field(description="Note title")
     content: str = Field(description="Note content (truncated if long)")
     tags: list[str] = Field(description="Note tags")
-    relevance_score: float = Field(
-        ge=0.0, le=1.0, description="Relevance score (0-1, where 1 is best match)"
-    )
+    relevance_score: float = Field(ge=0.0, le=1.0, description="Relevance score (0-1, where 1 is best match)")
 
 
 class SearchResponse(BaseModel):
