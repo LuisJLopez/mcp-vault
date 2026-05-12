@@ -31,6 +31,7 @@ dependencies = [
     "pydantic>=2.0.0",
     "click>=8.1.7",
     "python-dotenv>=1.0.0",
+    "pyyaml>=6.0.0",
 ]
 
 [dependency-groups]
@@ -41,6 +42,7 @@ dev = [
     "ruff>=0.7.3",
     "mypy>=1.15.0",
     "pre-commit>=4.2.0",
+    "types-PyYAML>=6.0.12",
 ]
 
 [project.scripts]
@@ -63,6 +65,9 @@ exclude = [
 select = ["E", "F", "W", "I", "UP", "S", "B", "A", "C4", "PT", "RET"]
 ignore = ["E501"]  # Line length handled by formatter
 
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "B017", "PT011"]
+
 [tool.ruff.lint.isort]
 known-first-party = ["mcp_notes"]
 
@@ -70,7 +75,7 @@ known-first-party = ["mcp_notes"]
 asyncio_mode = "auto"
 testpaths = ["tests"]
 python_files = "test_*.py"
-addopts = "--cov=src/mcp_notes --cov-report=term-missing --cov-report=html"
+addopts = "--cov=src/mcp_notes --cov-report=term-missing --cov-report=html --cov-fail-under=80"
 minversion = "8.0"
 
 [tool.mypy]
@@ -84,10 +89,6 @@ warn_redundant_casts = true
 warn_unused_ignores = true
 warn_no_return = true
 strict = true
-
-[[tool.mypy.overrides]]
-module = ["tests.*"]
-ignore_errors = true
 
 [tool.coverage.run]
 source = ["src/mcp_notes"]
