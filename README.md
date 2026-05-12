@@ -380,7 +380,7 @@ python --version
 
 Update mypy and type stubs:
 ```bash
-uv pip install --upgrade mypy types-all
+uv pip install --upgrade mypy types-PyYAML
 ```
 
 ## License

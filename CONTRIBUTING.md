@@ -13,8 +13,8 @@ Thank you for your interest in contributing to MCP Notes! This document provides
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/yourusername/mcp-notes.git
-   cd mcp-notes
+   git clone https://github.com/LuisJLopez/MCP1.git
+   cd MCP1
    ```
 
 2. **Install dependencies**
@@ -87,14 +87,14 @@ make dev
    ```python
    def search_notes(query: str, tags: list[str] | None = None) -> list[Note]:
        """Search notes by query and optional tags.
-       
+
        Args:
            query: Search query string
            tags: Optional list of tags to filter by
-           
+
        Returns:
            List of matching Note objects
-           
+
        Raises:
            ValueError: If query is empty
        """
@@ -104,7 +104,7 @@ make dev
 3. **Error Handling**: Use custom exceptions from `mcp_notes.errors`
    ```python
    from mcp_notes.errors import NoteNotFoundError
-   
+
    if note_id not in self.notes:
        raise NoteNotFoundError(f"Note {note_id} not found")
    ```
