@@ -114,6 +114,34 @@ async def update_note(note_id: str, content: str | None = None, tags: list[str] 
         return {"success": False, "error": str(e)}
 
 
+# Tool: rename_note
+@mcp.tool()
+async def rename_note(note_id: str, new_title: str) -> dict[str, Any]:
+    """Rename a note by updating its title (and filename on disk when using Obsidian backend).
+
+    Args:
+        note_id: The unique note identifier.
+        new_title: The new title for the note.
+
+    Returns:
+        Dictionary with updated note_id, old_title, new_title, and updated_at.
+    """
+    try:
+        old = await backend.read_note(note_id)
+        old_title = old.title
+        note = await backend.rename_note(note_id, new_title)
+        return {
+            "success": True,
+            "note_id": note.note_id,
+            "old_title": old_title,
+            "new_title": note.title,
+            "updated_at": note.metadata.updated_at.isoformat(),
+        }
+    except MCP_NotesError as e:
+        logger.error("Error renaming note %s: %s", note_id, e)
+        return {"success": False, "error": str(e)}
+
+
 # Tool: delete_note
 @mcp.tool()
 async def delete_note(note_id: str) -> dict[str, Any]:

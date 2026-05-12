@@ -87,6 +87,22 @@ class TestServerTools:
         assert all("work" in r["tags"] for r in result["results"])
 
     @pytest.mark.asyncio
+    async def test_rename_note_tool(self, isolated_backend: InMemoryBackend) -> None:
+        c = await server.create_note("Old Name", "some content")
+        nid = str(c["note_id"])
+        result = await server.rename_note(nid, "New Name")
+        assert result["success"] is True
+        assert result["old_title"] == "Old Name"
+        assert result["new_title"] == "New Name"
+        r = await server.read_note(nid)
+        assert r["title"] == "New Name"
+
+    @pytest.mark.asyncio
+    async def test_rename_note_missing(self, isolated_backend: InMemoryBackend) -> None:
+        result = await server.rename_note("00000000-0000-4000-8000-000000000001", "X")
+        assert result["success"] is False
+
+    @pytest.mark.asyncio
     async def test_add_tags_and_get_tags(self, isolated_backend: InMemoryBackend) -> None:
         c = await server.create_note("T", "c", ["a"])
         nid = str(c["note_id"])

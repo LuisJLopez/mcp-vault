@@ -131,6 +131,23 @@ class BaseNoteBackend(ABC):
         pass
 
     @abstractmethod
+    async def rename_note(self, note_id: str, new_title: str) -> Note:
+        """Rename a note (update its title).
+
+        Args:
+            note_id: The unique note identifier.
+            new_title: The new title (non-empty).
+
+        Returns:
+            The updated Note object.
+
+        Raises:
+            NoteNotFoundError: If the note does not exist.
+            InvalidNoteDataError: If new_title is empty.
+        """
+        pass
+
+    @abstractmethod
     async def add_tags(self, note_id: str, tags: list[str]) -> Note:
         """Add tags to a note.
 
@@ -255,6 +272,30 @@ class InMemoryBackend(BaseNoteBackend):
         if tags is not None:
             note.tags = sorted({tag.strip().lower() for tag in tags if tag.strip()})
 
+        note.metadata.updated_at = datetime.now()
+        return note
+
+    async def rename_note(self, note_id: str, new_title: str) -> Note:
+        """Rename a note in memory.
+
+        Args:
+            note_id: The note ID.
+            new_title: New title string.
+
+        Returns:
+            The updated Note.
+
+        Raises:
+            NoteNotFoundError: If note not found.
+            InvalidNoteDataError: If new_title is empty.
+        """
+        if note_id not in self._notes:
+            raise NoteNotFoundError(note_id)
+        new_title = new_title.strip()
+        if not new_title:
+            raise InvalidNoteDataError("New title cannot be empty")
+        note = self._notes[note_id]
+        note.title = new_title
         note.metadata.updated_at = datetime.now()
         return note
 

@@ -1,8 +1,9 @@
-"""Filesystem-backed notes under ``<vault>/.mcp-notes/`` (YAML frontmatter + Markdown body)."""
+"""Filesystem-backed notes under ``<vault>/mcp-notes/`` (YAML frontmatter + Markdown body)."""
 
 from __future__ import annotations
 
 import re
+import time
 import uuid
 from datetime import datetime
 from pathlib import Path
@@ -13,10 +14,27 @@ from .backend import BaseNoteBackend, calculate_relevance
 from .errors import InvalidNoteDataError, NoteNotFoundError
 from .models import Note, NoteCreateRequest, NoteMetadata, SearchResult
 
-_UUID_RE = re.compile(
-    r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
-    re.IGNORECASE,
-)
+# Matches the trailing unix timestamp appended to slug-based filenames.
+_TS_SUFFIX_RE = re.compile(r"-(\d{9,11})$")
+
+_SLUG_UNSAFE = re.compile(r"[^a-z0-9\s-]")
+_SLUG_SPACES = re.compile(r"[\s_]+")
+_SLUG_DASHES = re.compile(r"-{2,}")
+
+
+def _title_slug(title: str, max_len: int = 60) -> str:
+    """Convert a note title to a filesystem-safe slug (max ``max_len`` chars)."""
+    s = title.lower()
+    s = _SLUG_UNSAFE.sub("", s)
+    s = _SLUG_SPACES.sub("-", s)
+    s = _SLUG_DASHES.sub("-", s)
+    s = s.strip("-")
+    return s[:max_len].rstrip("-") or "note"
+
+
+def _make_filename(title: str, ts: int) -> str:
+    """Return ``<slug>-<ts>.md`` for ``title`` and unix timestamp ``ts``."""
+    return f"{_title_slug(title)}-{ts}.md"
 
 
 def _parse_frontmatter(text: str) -> tuple[dict[str, object], str]:
@@ -40,11 +58,11 @@ def _parse_frontmatter(text: str) -> tuple[dict[str, object], str]:
 
 
 class ObsidianBackend(BaseNoteBackend):
-    """Store each note as ``<vault>/.mcp-notes/<uuid>.md`` with YAML frontmatter."""
+    """Store each note as ``<vault>/mcp-notes/<slug>-<ts>.md`` with YAML frontmatter."""
 
     def __init__(self, vault_root: Path) -> None:
         self._vault = vault_root.resolve()
-        self._notes_dir = (self._vault / ".mcp-notes").resolve()
+        self._notes_dir = (self._vault / "mcp-notes").resolve()
         self._notes_dir.mkdir(parents=True, exist_ok=True)
 
     def _assert_path_in_notes_dir(self, path: Path) -> Path:
@@ -53,11 +71,18 @@ class ObsidianBackend(BaseNoteBackend):
             raise InvalidNoteDataError("Note path escapes vault notes directory")
         return resolved
 
-    def _note_path(self, note_id: str) -> Path:
+    def _find_path_by_id(self, note_id: str) -> Path:
+        """Scan ``mcp-notes/`` for the file whose frontmatter ``note_id`` matches."""
         sid = note_id.strip()
-        if not _UUID_RE.match(sid):
-            raise InvalidNoteDataError("Invalid note id")
-        return self._assert_path_in_notes_dir(self._notes_dir / f"{sid}.md")
+        for path in self._notes_dir.glob("*.md"):
+            try:
+                text = path.read_text(encoding="utf-8")
+                data, _ = _parse_frontmatter(text)
+                if str(data.get("note_id", "")) == sid:
+                    return self._assert_path_in_notes_dir(path)
+            except (InvalidNoteDataError, OSError):
+                continue
+        raise NoteNotFoundError(note_id)
 
     def _load_note(self, path: Path, expected_id: str) -> Note:
         text = path.read_text(encoding="utf-8")
@@ -110,11 +135,13 @@ class ObsidianBackend(BaseNoteBackend):
 
         note_id = str(uuid.uuid4())
         now = datetime.now()
+        ts = int(time.time())
         tags = sorted({tag.strip().lower() for tag in request.tags if tag.strip()})
         content = request.content.strip()
+        title = request.title.strip()
         note = Note(
             note_id=note_id,
-            title=request.title.strip(),
+            title=title,
             content=content,
             tags=tags,
             metadata=NoteMetadata(
@@ -124,20 +151,16 @@ class ObsidianBackend(BaseNoteBackend):
                 char_count=len(content),
             ),
         )
-        path = self._note_path(note_id)
+        path = self._assert_path_in_notes_dir(self._notes_dir / _make_filename(title, ts))
         path.write_text(self._dump_note(note), encoding="utf-8")
         return note
 
     async def read_note(self, note_id: str) -> Note:
-        path = self._note_path(note_id)
-        if not path.is_file():
-            raise NoteNotFoundError(note_id)
+        path = self._find_path_by_id(note_id)
         return self._load_note(path, note_id)
 
     async def update_note(self, note_id: str, content: str | None = None, tags: list[str] | None = None) -> Note:
-        path = self._note_path(note_id)
-        if not path.is_file():
-            raise NoteNotFoundError(note_id)
+        path = self._find_path_by_id(note_id)
         note = self._load_note(path, note_id)
 
         if content is not None:
@@ -154,10 +177,36 @@ class ObsidianBackend(BaseNoteBackend):
         path.write_text(self._dump_note(note), encoding="utf-8")
         return note
 
+    async def rename_note(self, note_id: str, new_title: str) -> Note:
+        """Rename a note: update frontmatter title and rename the file on disk.
+
+        The file is renamed to ``<new-slug>-<original-ts>.md``, preserving creation
+        ordering. If the new filename collides with an existing file, the current
+        unix timestamp is used instead so no data is overwritten.
+        """
+        new_title = new_title.strip()
+        if not new_title:
+            raise InvalidNoteDataError("New title cannot be empty")
+        path = self._find_path_by_id(note_id)
+        note = self._load_note(path, note_id)
+        note.title = new_title
+        note.metadata.updated_at = datetime.now()
+
+        # Preserve original timestamp from filename when possible.
+        m = _TS_SUFFIX_RE.search(path.stem)
+        original_ts = int(m.group(1)) if m else int(path.stat().st_ctime)
+        new_path = self._assert_path_in_notes_dir(self._notes_dir / _make_filename(new_title, original_ts))
+        # Fall back to current time if the desired filename is already taken by a different note.
+        if new_path.exists() and new_path.resolve() != path.resolve():
+            new_path = self._assert_path_in_notes_dir(self._notes_dir / _make_filename(new_title, int(time.time())))
+
+        path.write_text(self._dump_note(note), encoding="utf-8")
+        if new_path.resolve() != path.resolve():
+            path.rename(new_path)
+        return note
+
     async def delete_note(self, note_id: str) -> bool:
-        path = self._note_path(note_id)
-        if not path.is_file():
-            raise NoteNotFoundError(note_id)
+        path = self._find_path_by_id(note_id)
         path.unlink()
         return True
 
@@ -201,9 +250,7 @@ class ObsidianBackend(BaseNoteBackend):
         return all_notes[:limit], total
 
     async def add_tags(self, note_id: str, tags: list[str]) -> Note:
-        path = self._note_path(note_id)
-        if not path.is_file():
-            raise NoteNotFoundError(note_id)
+        path = self._find_path_by_id(note_id)
         note = self._load_note(path, note_id)
         extra = {tag.strip().lower() for tag in tags if tag.strip()}
         note.tags = sorted(set(note.tags) | extra)
