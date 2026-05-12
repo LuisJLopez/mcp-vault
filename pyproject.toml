@@ -33,7 +33,7 @@ dependencies = [
     "python-dotenv>=1.0.0",
 ]
 
-[project.optional-dependencies]
+[dependency-groups]
 dev = [
     "pytest>=8.0.0",
     "pytest-asyncio>=0.26.0",
@@ -41,22 +41,10 @@ dev = [
     "ruff>=0.7.3",
     "mypy>=1.15.0",
     "pre-commit>=4.2.0",
-    "types-click>=8.1.0",
 ]
 
 [project.scripts]
 mcp-notes = "mcp_notes:main"
-
-[tool.uv]
-dev-dependencies = [
-    "pytest>=8.0.0",
-    "pytest-asyncio>=0.26.0",
-    "pytest-cov>=6.1.0",
-    "ruff>=0.7.3",
-    "mypy>=1.15.0",
-    "pre-commit>=4.2.0",
-    "types-click>=8.1.0",
-]
 
 [tool.ruff]
 line-length = 120
@@ -98,7 +86,7 @@ warn_no_return = true
 strict = true
 
 [[tool.mypy.overrides]]
-module = "tests.*"
+module = ["tests.*"]
 ignore_errors = true
 
 [tool.coverage.run]
