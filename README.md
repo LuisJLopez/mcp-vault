@@ -21,7 +21,7 @@ MCP Notes enables Claude and other AI clients to create, read, update, search, a
 - Full-text search across note content, titles, and tags
 - Optional tag filter: notes must match **every** listed tag (AND semantics)
 - Custom metadata on notes (in-memory); Obsidian notes use YAML frontmatter (see below)
-- Date-range and regex search are [roadmap](#roadmap) items, not implemented yet
+- Date-range and regex search are not implemented yet; see [Future work](#future-work).
 
 🏷️ **Tag Management**
 - Add, remove, and organize notes with tags
@@ -320,29 +320,9 @@ MCP_TRANSPORT=stdio
 # MCP_PORT=8000
 ```
 
-## Roadmap
+## Future work
 
-### v1.0.0 (Planned)
-- [x] Obsidian filesystem backend (Markdown under ``.mcp-notes/`` in the vault)
-- [x] YAML frontmatter support (title, tags, timestamps, note id)
-- [ ] Wikilink syntax preservation (`[[note]]`)
-- [ ] Attachment/binary file support
-- [ ] Advanced search (regex, date ranges)
-- [ ] Note templates
-
-### v1.1.0
-- [ ] HTTP/JSON transport (scalable deployment)
-- [ ] Authentication layer
-- [ ] Rate limiting
-- [ ] Webhook support for vault changes
-- [ ] Batch operations (bulk create/update/delete)
-
-### v2.0.0
-- [ ] Plugin system for custom backends
-- [ ] Multi-vault support
-- [ ] Knowledge graph/relationship tracking
-- [ ] Full-text indexing (Meilisearch integration)
-- [ ] API documentation (OpenAPI/Swagger)
+There is no versioned public roadmap. The README describes what exists today. Larger ideas (wikilinks, attachments, richer search, HTTP deployment, multi-vault, and similar) may be explored over time. Use [GitHub Issues](https://github.com/LuisJLopez/MCP1/issues) to discuss priorities or propose features.
 
 ## Contributing
 
