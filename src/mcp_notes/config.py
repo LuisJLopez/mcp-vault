@@ -90,9 +90,25 @@ def load_runtime_settings(environ: Mapping[str, str] | None = None) -> RuntimeSe
     )
 
 
+def _repo_dotenv_path(package_dir: Path) -> Path | None:
+    """Return ``.env`` next to ``pyproject.toml`` when walking up from ``package_dir``.
+
+    MCP hosts (e.g. Claude Desktop) often start the server with a working directory that
+    is not the git checkout, so ``load_dotenv()`` alone never sees ``MCP1/.env``. Loading
+    the repo's ``.env`` when it sits beside this package's project root fixes that.
+    """
+    for ancestor in package_dir.parents:
+        if (ancestor / "pyproject.toml").is_file() and (ancestor / ".env").is_file():
+            return ancestor / ".env"
+    return None
+
+
 def apply_dotenv() -> None:
     """Load variables from a local ``.env`` file into the process environment."""
     load_dotenv()
+    repo_env = _repo_dotenv_path(Path(__file__).resolve().parent)
+    if repo_env is not None:
+        load_dotenv(dotenv_path=repo_env, override=False)
 
 
 def create_backend(settings: RuntimeSettings) -> BaseNoteBackend:

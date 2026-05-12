@@ -70,7 +70,7 @@ make dev
 uv run mcp-notes
 ```
 
-The server reads a local ``.env`` if present (via ``python-dotenv``). It starts with **stdio** transport by default unless ``MCP_TRANSPORT`` is set (see [Environment Variables](#environment-variables)).
+The server reads ``.env`` via ``python-dotenv``: first from the process working directory (and parents), then from **this repo’s root** (the directory that contains ``pyproject.toml``) if that file exists. That way MCP clients that start the process with an unrelated cwd still pick up ``MCP1/.env``. It starts with **stdio** transport by default unless ``MCP_TRANSPORT`` is set (see [Environment Variables](#environment-variables)).
 
 ### Using with Claude Desktop (the Claude app)
 

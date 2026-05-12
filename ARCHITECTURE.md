@@ -58,7 +58,7 @@ Each tool validates inputs (via Pydantic where applicable), delegates to the bac
 
 #### **2. Configuration** (`src/mcp_notes/config.py`)
 
-- Loads optional `.env` via `python-dotenv` (`apply_dotenv`)
+- Loads optional `.env` via `python-dotenv` (`apply_dotenv`): cwd walk first, then repo-root `.env` beside `pyproject.toml` so MCP hosts with a foreign cwd still load `MCP1/.env`
 - Parses `LOG_LEVEL`, optional explicit `NOTES_BACKEND`, `MCP_TRANSPORT`, and `OBSIDIAN_VAULT_PATH`
 - When `NOTES_BACKEND` is **unset** and `OBSIDIAN_VAULT_PATH` resolves to an **existing directory**, the effective backend is **Obsidian**; otherwise **in-memory**. Explicit `NOTES_BACKEND=in_memory` or `obsidian` always wins.
 - `create_backend()` returns `InMemoryBackend` or `ObsidianBackend` accordingly

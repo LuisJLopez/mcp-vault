@@ -1,5 +1,7 @@
 """Tests for runtime configuration helpers."""
 
+from pathlib import Path
+
 import pytest
 
 from mcp_notes.config import (
@@ -7,6 +9,7 @@ from mcp_notes.config import (
     _parse_backend_kind,
     _parse_log_level,
     _parse_transport,
+    _repo_dotenv_path,
     create_backend,
     load_runtime_settings,
 )
@@ -97,3 +100,25 @@ def test_create_backend_obsidian_not_dir(tmp_path) -> None:
     s = load_runtime_settings({"NOTES_BACKEND": "obsidian", "OBSIDIAN_VAULT_PATH": str(f)})
     with pytest.raises(ValueError, match="not a directory"):
         create_backend(s)
+
+
+def test_repo_dotenv_path_finds_sibling_env(tmp_path: Path) -> None:
+    pkg = tmp_path / "src" / "mcp_notes"
+    pkg.mkdir(parents=True)
+    (tmp_path / "pyproject.toml").write_text("[project]\nname = 'x'\n", encoding="utf-8")
+    (tmp_path / ".env").write_text("OBSIDIAN_VAULT_PATH=/vault\n", encoding="utf-8")
+    assert _repo_dotenv_path(pkg) == tmp_path / ".env"
+
+
+def test_repo_dotenv_path_none_without_pyproject(tmp_path: Path) -> None:
+    pkg = tmp_path / "standalone" / "mcp_notes"
+    pkg.mkdir(parents=True)
+    (tmp_path / ".env").write_text("X=1\n", encoding="utf-8")
+    assert _repo_dotenv_path(pkg) is None
+
+
+def test_repo_dotenv_path_none_without_env(tmp_path: Path) -> None:
+    pkg = tmp_path / "src" / "mcp_notes"
+    pkg.mkdir(parents=True)
+    (tmp_path / "pyproject.toml").write_text("[project]\nname = 'x'\n", encoding="utf-8")
+    assert _repo_dotenv_path(pkg) is None
