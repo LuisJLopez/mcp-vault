@@ -128,6 +128,12 @@ Add the `mcp-vault` entry (replace the path with your actual clone location):
 
 If the file already has a `"mcpServers"` key, add only the `"mcp-vault": { ... }` block inside it. Keep the file valid JSON.
 
+> **macOS tip:** Claude Desktop launches with a minimal PATH and may not find `uv` if it was installed via Homebrew. If you see "Server disconnected", replace `"command": "uv"` with the full path:
+> ```json
+> "command": "/opt/homebrew/bin/uv"
+> ```
+> Run `which uv` in your terminal to confirm your path.
+
 **Save**, then **reopen Claude**.
 
 ### 5 — Confirm it works
