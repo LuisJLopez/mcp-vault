@@ -66,101 +66,103 @@ MCP Vault enables Claude and other AI clients to create, read, update, search, a
 
 ### Prerequisites
 
-- Python 3.10+ (3.12 recommended)
-- UV package manager ([install](https://docs.astral.sh/uv/getting-started/))
+- **Python 3.10+** (3.12 recommended) — `python --version`
+- **UV** package manager — [install guide](https://docs.astral.sh/uv/getting-started/) or `curl -LsSf https://astral.sh/uv/install.sh | sh`
+- **Git**
 
-### Installation
+### 1 — Clone and install
 
 ```bash
-# Clone the repository
 git clone https://github.com/LuisJLopez/mcp-vault.git
 cd mcp-vault
-
-# Install dependencies
 make install
-
-# (Optional) Install pre-commit hooks for development
-make pre-commit-install
 ```
 
-### Running the Server
+### 2 — Point it at your Obsidian vault
+
+Copy the example config and fill in your vault path (the folder that contains `.obsidian`):
 
 ```bash
-# Start the server
-make dev
-
-# Or directly:
-uv run mcp-vault
+cp .env.example .env
 ```
 
-The server reads ``.env`` via ``python-dotenv``: first from the process working directory (and parents), then from **this repo’s root** (the directory that contains ``pyproject.toml``) if that file exists. That way MCP clients that start the process with an unrelated cwd still pick up ``mcp-vault/.env``. It starts with **stdio** transport by default unless ``MCP_TRANSPORT`` is set (see [Environment Variables](#environment-variables)).
+Edit `.env`:
 
-### Using with Claude Desktop (the Claude app)
+```env
+OBSIDIAN_VAULT_PATH=/Users/you/Obsidian/MyVault
+```
 
-These steps are for the **Claude desktop application** (Anthropic’s macOS/Windows app), not the terminal `claude` CLI.
+Leave `NOTES_BACKEND` unset — the server auto-selects the Obsidian backend when the path is a valid directory.
 
-1. **Install the project once** (Terminal):
+### 3 — Verify the install
 
-   ```bash
-   cd /path/to/mcp-vault
-   uv sync
-   ```
+```bash
+uv run python -c "from mcp_notes import main; print('mcp-vault is ready')"
+```
 
-2. **Quit Claude completely** (macOS: **Cmd+Q**). A window close is not enough.
+You should see `mcp-vault is ready`. If not, run `make install` again.
 
-3. **Edit the MCP config file**
+### 4 — Connect to Claude Desktop
 
-   - In Claude: **Settings → Developer → Edit config**, **or**
-   - On **macOS** open: **`~/Library/Application Support/Claude/claude_desktop_config.json`**
-     (On Windows: `%APPDATA%\Claude\claude_desktop_config.json`; on Linux: `~/.config/Claude/claude_desktop_config.json`.)
+**Quit Claude completely** (macOS: **Cmd+Q** — a window close is not enough).
 
-4. **Merge** a `mcpServers` entry so Claude starts your **local** checkout (replace the path with your real `mcp-vault` folder):
+Open your MCP config file:
 
-   ```json
-   {
-     "mcpServers": {
-       "mcp-vault": {
-         "command": "uv",
-         "args": ["--directory", "/Users/you/Software/mcp-vault", "run", "mcp-vault"]
-       }
-     }
-   }
-   ```
+- **macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
+- **Windows:** `%APPDATA%\Claude\claude_desktop_config.json`
+- **Linux:** `~/.config/Claude/claude_desktop_config.json`
+- Or in Claude: **Settings → Developer → Edit config**
 
-   If the file already has `"mcpServers"`, add only the `"mcp-vault": { ... }` block inside it. Keep the file valid JSON (commas between keys).
+Add the `mcp-vault` entry (replace the path with your actual clone location):
 
-5. **Save**, then **launch Claude** again.
+```json
+{
+  "mcpServers": {
+    "mcp-vault": {
+      "command": "uv",
+      "args": ["--directory", "/Users/you/path/to/mcp-vault", "run", "mcp-vault"]
+    }
+  }
+}
+```
 
-6. **Start a new chat** and confirm MCP tools appear (e.g. hammer / tools menu). Ask something like: *“Using mcp-vault, create a note titled …”*.
+If the file already has a `"mcpServers"` key, add only the `"mcp-vault": { ... }` block inside it. Keep the file valid JSON.
 
-7. **Store notes in your Obsidian vault (recommended):** in `mcp-vault`, copy `.env.example` to **`.env`** (gitignored) and set **`OBSIDIAN_VAULT_PATH`** to the **absolute path** of your vault root (the folder that contains `.obsidian`). You can **omit** `NOTES_BACKEND`: if the path exists and is a directory, the server uses the **Obsidian** backend and writes Markdown under **`<vault>/mcp-notes/`**. Set **`NOTES_BACKEND=in_memory`** only if you want RAM-only notes for testing.
+**Save**, then **reopen Claude**.
+
+### 5 — Confirm it works
+
+Start a new chat and ask:
+
+> *"Using mcp-vault, call server_info"*
+
+You should see `"backend": "obsidian"` and your vault path — confirming notes will persist to disk. Then try:
+
+> *"Using mcp-vault, create a note titled 'Hello World' with content 'My first persisted note' and tag 'test'"*
+
+Check `<your-vault>/mcp-notes/` — a new `.md` file should appear immediately.
+
+---
 
 ### Using with Claude Code (CLI / project MCP)
 
-If you use **Claude Code** (the `claude` CLI / project workflow), add a **stdio** server from the repo root:
+If you use **Claude Code** (the `claude` CLI), add a stdio server from the repo root:
 
 ```bash
 cd /path/to/mcp-vault
 claude mcp add --transport stdio --scope project mcp-vault -- uv run mcp-vault
 ```
 
-Then run **`claude mcp list`**, start Claude Code from **`mcp-vault`**, and **approve** the project MCP server if prompted. Alternatively, commit a **`.mcp.json`** at the project root with the same `command` / `args` as in [Claude Code MCP docs](https://code.claude.com/docs/en/mcp).
+Run `claude mcp list` to confirm, then approve the server when prompted.
 
-### Older: PyPI-only install (no local clone)
+### Running locally (without Claude)
 
-If you install **`mcp-vault` from PyPI** instead of a git checkout, you can point Claude Desktop at the published package:
+The server speaks stdio by default. To run it standalone (useful for inspecting startup logs):
 
-```json
-{
-  "mcpServers": {
-    "notes": {
-      "command": "uv",
-      "args": ["run", "--with", "mcp-vault", "mcp-vault"]
-    }
-  }
-}
+```bash
+LOG_LEVEL=DEBUG uv run mcp-vault
+# Waits for MCP messages on stdin/stdout — Ctrl+C to stop
 ```
-
 ## Architecture
 
 ```
@@ -464,14 +466,25 @@ git push origin feature/your-feature
 
 ## Troubleshooting
 
-### "mcp-vault: command not found"
+### Notes are not appearing in Obsidian
 
-Make sure UV installed the package:
-```bash
-uv run mcp-vault --help
-```
+Ask Claude: *"Using mcp-vault, call server_info"*
 
-If this works, add the UV binary path to your PATH, or use `uv run` prefix for all commands.
+- If `"backend"` is `"in_memory"` → `.env` was not loaded. Check that `OBSIDIAN_VAULT_PATH` is set in `mcp-vault/.env` and that Claude Desktop was **fully restarted** (Cmd+Q, not just closing the window) after saving the config.
+- If `"backend"` is `"obsidian"` but no files appear → look at `notes_dir` in the response and confirm the folder exists on disk.
+
+### Server does not start / Claude shows no MCP tools
+
+1. Check the path in `claude_desktop_config.json` points to your actual clone:
+   ```json
+   "args": ["--directory", "/absolute/path/to/mcp-vault", "run", "mcp-vault"]
+   ```
+2. Verify the install from that directory:
+   ```bash
+   cd /absolute/path/to/mcp-vault
+   uv run python -c "from mcp_notes import main; print('OK')"
+   ```
+3. Enable debug logs — add `LOG_LEVEL=DEBUG` to `.env`, restart Claude, and check the Claude Desktop logs (`Help → Show Logs`).
 
 ### "ModuleNotFoundError: No module named 'mcp'"
 
@@ -481,16 +494,28 @@ make clean
 make install
 ```
 
-### Type checking errors
+### `uv` not found after install
 
-Ensure you're using Python 3.10+:
+Add the UV binary directory to your shell profile:
 ```bash
-python --version
+export PATH="$HOME/.local/bin:$PATH"   # or ~/.cargo/bin on some systems
+```
+Then open a new terminal and retry.
+
+### Python version errors
+
+Ensure you are on Python 3.10 or newer:
+```bash
+python --version          # or python3 --version
+uv python list            # see what UV can use
 ```
 
-Update mypy and type stubs:
+### Type checking / dev errors
+
 ```bash
-uv pip install --upgrade mypy types-PyYAML
+uv run mypy src/          # type errors
+uv run ruff check src/    # lint errors
+make ci                   # run all checks at once
 ```
 
 ## License
