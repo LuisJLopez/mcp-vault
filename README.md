@@ -1,7 +1,8 @@
 # MCP Notes
 
-A production-ready Model Context Protocol (MCP) server for intelligent note-taking, built with FastAPI and designed for seamless Obsidian integration.
+A production-ready Model Context Protocol (MCP) server for intelligent note-taking, built with **FastMCP** from the [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) and designed for seamless Obsidian integration. Optional FastAPI/uvicorn dependencies are included for future HTTP-style deployment.
 
+<!-- Replace ``yourusername`` in badge URLs when publishing your fork. -->
 [![CI](https://github.com/yourusername/mcp-notes/actions/workflows/ci.yml/badge.svg)](https://github.com/yourusername/mcp-notes/actions)
 [![Code Coverage](https://codecov.io/gh/yourusername/mcp-notes/branch/main/graph/badge.svg)](https://codecov.io/gh/yourusername/mcp-notes)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/downloads/)
@@ -19,7 +20,9 @@ MCP Notes enables Claude and other AI clients to create, read, update, search, a
 
 🔍 **Powerful Search**
 - Full-text search across note content, titles, and tags
-- Filter by tags, date ranges, and custom metadata
+- Optional tag filter: notes must match **every** listed tag (AND semantics)
+- Custom metadata on notes (in-memory); Obsidian notes use YAML frontmatter (see below)
+- Date-range and regex search are [roadmap](#roadmap) items, not implemented yet
 
 🏷️ **Tag Management**
 - Add, remove, and organize notes with tags
@@ -33,8 +36,8 @@ MCP Notes enables Claude and other AI clients to create, read, update, search, a
 
 🔌 **Modular Architecture**
 - Abstract backend interface
-- In-memory implementation (v0.1.0)
-- Obsidian filesystem adapter (roadmap)
+- In-memory implementation (default)
+- Obsidian vault adapter: notes as Markdown under ``<vault>/.mcp-notes/`` with YAML frontmatter
 - Easy to extend with custom backends
 
 ## Quick Start
@@ -68,7 +71,7 @@ make dev
 uv run mcp-notes
 ```
 
-The server will start with stdio transport by default, ready for your MCP client to connect.
+The server reads a local ``.env`` if present (via ``python-dotenv``). It starts with **stdio** transport by default unless ``MCP_TRANSPORT`` is set (see [Environment Variables](#environment-variables)).
 
 ### Using with Claude Desktop
 
@@ -105,17 +108,13 @@ The server will start with stdio transport by default, ready for your MCP client
 └────────┬────────┘
          │
    ┌─────▼────────────────────────────┐
-   │   NoteService (abstract)          │
-   │   - create_note()                 │
-   │   - read_note()                   │
-   │   - search_notes()                │
-   │   - manage_tags()                 │
+   │   MCP tools → BaseNoteBackend     │
+   │   (create, read, search, tags)    │
    └──────────┬──────────────────┬─────┘
               │                  │
        ┌──────▼────┐      ┌──────▼──────────┐
        │ In-Memory │      │ Obsidian        │
-       │ Backend   │      │ Backend (v1.0.0)│
-       │ (v0.1.0)  │      │ (filesystem)    │
+       │ Backend   │      │ (.mcp-notes/)   │
        └───────────┘      └─────────────────┘
 ```
 
@@ -126,12 +125,16 @@ mcp-notes/
 ├── src/mcp_notes/
 │   ├── __init__.py              # Package entry point
 │   ├── server.py                # FastMCP server & tools
+│   ├── config.py                # Env / .env loading and backend factory
 │   ├── backend.py               # Abstract backend + in-memory impl
+│   ├── obsidian_backend.py      # Vault filesystem backend
 │   ├── models.py                # Pydantic data models
 │   └── errors.py                # Custom exceptions
 ├── tests/
 │   ├── test_backend.py          # Backend unit tests
-│   └── test_server.py           # MCP integration tests
+│   ├── test_obsidian_backend.py # Obsidian backend tests
+│   ├── test_config.py           # Configuration unit tests
+│   └── test_server.py           # MCP tool + CLI smoke tests
 ├── docs/                        # Documentation
 ├── Makefile                     # Development commands
 ├── pyproject.toml               # Project metadata & dependencies
@@ -212,17 +215,17 @@ Output:
 ```
 
 ### search_notes
-Search notes by text query and optional tag filters.
+Search notes by text query and optional tag filters. When ``tags`` is provided, each result note must contain **all** of those tags.
 
 ```
 Input:
   - query: str (required)
-  - tags: list[str] (optional)
+  - tags: list[str] (optional, AND filter)
   - limit: int (optional, default: 50)
 
 Output:
   - results: list[Note]
-  - total_count: int
+  - total: int
   - query_time_ms: int
 ```
 
@@ -230,7 +233,7 @@ Output:
 ```
 User: "Search for notes about 'roadmap' tagged with 'work'"
 → search_notes(query="roadmap", tags=["work"])
-→ Returns: { results: [...], total_count: 3, query_time_ms: 2 }
+→ Returns: { results: [...], total: 3, query_time_ms: 2 }
 ```
 
 ### list_notes
@@ -305,24 +308,24 @@ Create a `.env` file to customize behavior:
 # Logging level (DEBUG, INFO, WARNING, ERROR)
 LOG_LEVEL=INFO
 
-# Backend type (in_memory, obsidian)
+# Backend type: in_memory | obsidian
 NOTES_BACKEND=in_memory
 
-# For Obsidian backend (future)
+# Required when NOTES_BACKEND=obsidian (must be an existing directory)
 OBSIDIAN_VAULT_PATH=/Users/you/Obsidian/MyVault
 
-# MCP transport (stdio, http)
+# MCP transport: stdio | sse | streamable-http
 MCP_TRANSPORT=stdio
 
-# HTTP server port (if MCP_TRANSPORT=http)
-MCP_PORT=8000
+# Reserved for future HTTP hosting (not used yet)
+# MCP_PORT=8000
 ```
 
 ## Roadmap
 
 ### v1.0.0 (Planned)
-- [ ] Obsidian filesystem backend
-- [ ] YAML frontmatter support
+- [x] Obsidian filesystem backend (Markdown under ``.mcp-notes/`` in the vault)
+- [x] YAML frontmatter support (title, tags, timestamps, note id)
 - [ ] Wikilink syntax preservation (`[[note]]`)
 - [ ] Attachment/binary file support
 - [ ] Advanced search (regex, date ranges)
@@ -407,8 +410,9 @@ This project is licensed under the MIT License—see [LICENSE](LICENSE) for deta
 
 ## Acknowledgments
 
-- Built with [FastAPI](https://fastapi.tiangolo.com/)
+- MCP server via **FastMCP** ([MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)); optional [FastAPI](https://fastapi.tiangolo.com/) for future HTTP use
 - Model Context Protocol by [Anthropic](https://modelcontextprotocol.io/)
+- YAML via [PyYAML](https://pyyaml.org/)
 - Package management with [UV](https://docs.astral.sh/uv/)
 - Code quality via [Ruff](https://docs.astral.sh/ruff/) and [Mypy](http://mypy-lang.org/)
 
