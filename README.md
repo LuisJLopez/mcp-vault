@@ -2,9 +2,8 @@
 
 A production-ready Model Context Protocol (MCP) server for intelligent note-taking, built with **FastMCP** from the [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) and designed for seamless Obsidian integration. Optional FastAPI/uvicorn dependencies are included for future HTTP-style deployment.
 
-<!-- Replace ``yourusername`` in badge URLs when publishing your fork. -->
-[![CI](https://github.com/yourusername/mcp-notes/actions/workflows/ci.yml/badge.svg)](https://github.com/yourusername/mcp-notes/actions)
-[![Code Coverage](https://codecov.io/gh/yourusername/mcp-notes/branch/main/graph/badge.svg)](https://codecov.io/gh/yourusername/mcp-notes)
+[![CI](https://github.com/LuisJLopez/MCP1/actions/workflows/ci.yml/badge.svg)](https://github.com/LuisJLopez/MCP1/actions)
+[![Code Coverage](https://codecov.io/gh/LuisJLopez/MCP1/branch/main/graph/badge.svg)](https://codecov.io/gh/LuisJLopez/MCP1)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
@@ -51,8 +50,8 @@ MCP Notes enables Claude and other AI clients to create, read, update, search, a
 
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/mcp-notes.git
-cd mcp-notes
+git clone https://github.com/LuisJLopez/MCP1.git
+cd MCP1
 
 # Install dependencies
 make install
@@ -121,7 +120,7 @@ The server reads a local ``.env`` if present (via ``python-dotenv``). It starts 
 ### Directory Structure
 
 ```
-mcp-notes/
+MCP1/
 ├── src/mcp_notes/
 │   ├── __init__.py              # Package entry point
 │   ├── server.py                # FastMCP server & tools
@@ -353,8 +352,8 @@ Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines
 
 ```bash
 # Fork and clone
-git clone https://github.com/yourusername/mcp-notes.git
-cd mcp-notes
+git clone https://github.com/LuisJLopez/MCP1.git
+cd MCP1
 
 # Create a feature branch
 git checkout -b feature/your-feature
@@ -418,7 +417,7 @@ This project is licensed under the MIT License—see [LICENSE](LICENSE) for deta
 
 ## Contact
 
-Questions or suggestions? Open an [issue](https://github.com/yourusername/mcp-notes/issues) or start a [discussion](https://github.com/yourusername/mcp-notes/discussions).
+Questions or suggestions? Open an [issue](https://github.com/LuisJLopez/MCP1/issues) or start a [discussion](https://github.com/LuisJLopez/MCP1/discussions).
 
 ---
 
