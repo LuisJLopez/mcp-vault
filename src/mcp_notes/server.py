@@ -14,6 +14,7 @@ from .backend import BaseNoteBackend, InMemoryBackend
 from .config import apply_dotenv, create_backend, load_runtime_settings
 from .errors import MCP_NotesError
 from .models import NoteCreateRequest
+from .obsidian_backend import ObsidianBackend
 
 logger = logging.getLogger(__name__)
 
@@ -262,6 +263,29 @@ async def get_tags() -> dict[str, Any]:
     except MCP_NotesError as e:
         logger.error("Error getting tags: %s", e)
         return {"success": False, "error": str(e)}
+
+
+@mcp.tool()
+async def server_info() -> dict[str, Any]:
+    """Return diagnostic information about the running server.
+
+    Use this to confirm which storage backend is active and where notes are
+    being written. If backend is 'in_memory', notes are not persisted to disk.
+    """
+    if isinstance(backend, ObsidianBackend):
+        return {
+            "backend": "obsidian",
+            "vault_path": str(backend._vault),
+            "notes_dir": str(backend._notes_dir),
+            "persistent": True,
+        }
+    return {
+        "backend": "in_memory",
+        "vault_path": None,
+        "notes_dir": None,
+        "persistent": False,
+        "warning": "Notes are stored in RAM only and will be lost when the server restarts.",
+    }
 
 
 def main() -> None:
