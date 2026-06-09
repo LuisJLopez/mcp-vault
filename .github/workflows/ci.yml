@@ -42,7 +42,7 @@ jobs:
           uv run pytest --cov=src/mcp_notes --cov-report=xml --cov-fail-under=80 tests/
 
       - name: Upload coverage
-        uses: codecov/codecov-action@v4
+        uses: codecov/codecov-action@v7
         with:
           files: ./coverage.xml
           # fail_ci_if_error is false so fork PRs without a token don't break CI
