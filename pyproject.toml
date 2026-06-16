@@ -40,7 +40,7 @@ http = [
 
 [dependency-groups]
 dev = [
-    "pytest>=8.0.0",
+    "pytest>=9.1.0",
     "pytest-asyncio>=0.26.0",
     "pytest-cov>=6.1.0",
     "ruff>=0.7.3",
